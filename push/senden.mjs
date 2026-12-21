@@ -16,7 +16,7 @@ const TX = {
   kom: { t: "Antwort vom Trainer", b: "Der Trainer hat auf deinen Kommentar zum Clip geantwortet.", u: "./?link" },
   antwort: { t: "Antwort vom Trainer", b: "Der Trainer hat auf deine Nachricht geantwortet.", u: "./?link" },
   aufant: { t: "Antwort vom Trainer", b: "Der Trainer hat auf deine Antwort zu einer Aufgabe geantwortet.", u: "./?link" },
-  fb: { t: "Neue Nachricht im Eingang", b: "Ein Spieler oder Elternteil hat dir geschrieben.", u: "./" },
+  fb: { t: "Neue Nachricht", b: "Ein Spieler oder Elternteil hat dir geschrieben.", u: "./" },
   hinweis: { t: "Neuer Hinweis vom Trainer", b: "Schau in die App.", u: "./?link" },
   notiz: { t: "Neue Notiz vom Trainer", b: "Schau in dein Profil in der App.", u: "./?link" },
   termin: { t: "Termin geändert", b: "Ein Termin wurde abgesagt oder verlegt. Schau in den Terminplan.", u: "./?link" },
