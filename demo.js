@@ -332,10 +332,11 @@ const SEED={},BWTG=["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalte
     put(tid+"__notes/dnt2",{id:"dnt2",pid:"team",datum:addD(TODAY,-9),art:"notiz",sichtbar:false,ort:"allg",text:"Hallenzeiten im Winter: Freitag 16 bis 17:30 Uhr in der Sporthalle."})}
   else put(tid+"__notes/dn0",{id:"dn0",pid:ids[1],datum:addD(TODAY,-7),art:"notiz",sichtbar:true,text:"Gute Fortschritte beim Passspiel."});
   if(!voll){put(tid+"__config/main",cfg);return}
-  /* Videos: drei Clips (einer mit Aufgabe und Frist, einer nur für drei Spieler) und ganze Spiele */
+  /* Videos: vier Clips (einer mit Aufgabe und Frist, einer nur für drei Spieler, einer noch nicht freigegeben und ohne Kommentare) und ganze Spiele */
   const C=[{id:"dc1",titel:"Pressing nach Ballverlust",aufgabe:"Wohin hättest du nach dem Ballverlust laufen müssen?",an:"alle",frist:addD(TODAY,1)+"T18:00",at:ago(20)},
     {id:"dc2",titel:"Torchance nach Flanke",aufgabe:"",an:ids.slice(1,4),frist:"",at:ago(70)},
-    {id:"dc3",titel:"Spielaufbau über außen",aufgabe:"Was macht der Außenverteidiger in der Szene gut?",an:"alle",frist:"",at:ago(150)}].map((c)=>({...c,url:"https://example.com/",bis:"",s:hexN(32),ck:key16()}));
+    {id:"dc3",titel:"Spielaufbau über außen",aufgabe:"Was macht der Außenverteidiger in der Szene gut?",an:"alle",frist:"",at:ago(150)},
+    {id:"dc4",titel:"Standards: Ecke kurz ausführen",aufgabe:"",an:"alle",frist:"",at:ago(4),aus:true,kaus:true}].map((c)=>({...c,url:"https://example.com/",bis:"",s:hexN(32),ck:key16()}));
   C.forEach((c)=>put(tid+"__clips/"+c.id,c));
   S.clips=C;
   S.kom=[["dc1","dk1",{p:ids[2],n:nm(2),t:"Ich hätte sofort nach innen laufen müssen."},6],["dc1","dk2",{p:ids[3],n:nm(3),t:"Zu spät umgeschaltet. Beim nächsten Mal schneller zurück."},4],["dc1","dk3",{p:"T",n:"Max Mustermann",tr:true,r:"dk1",t:"Genau richtig erkannt!"},3],
