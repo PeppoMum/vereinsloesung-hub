@@ -334,7 +334,7 @@ const SEED={},BWTG=["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalte
     put(tid+"__notes/dnb1",{id:"dnb1",pid:ids[2],datum:addD(TODAY,-6),art:"beobachtung",anlass:"Training",sichtbar:false,text:"Nur intern: wirkte unkonzentriert, nach dem Training kurz nachfragen."});
     put(tid+"__notes/dnt1",{id:"dnt1",pid:"team",datum:addD(TODAY,-2),art:"notiz",sichtbar:false,ort:"start",text:"**Diese Woche:** Fokus auf Umschalten nach Ballverlust.\n• Dienstag: Pressing-Spielformen\n• Donnerstag: Abschlussspiel"});
     put(tid+"__notes/dnt2",{id:"dnt2",pid:"team",datum:addD(TODAY,-9),art:"notiz",sichtbar:false,ort:"allg",text:"Hallenzeiten im Winter: Freitag 16 bis 17:30 Uhr in der Sporthalle."})}
-  else put(tid+"__notes/dn0",{id:"dn0",pid:ids[1],datum:addD(TODAY,-7),art:"notiz",sichtbar:true,text:"Gute Fortschritte beim Passspiel."});
+  else put(tid+"__notes/dn0",{id:"dn0",pid:ids[1],datum:addD(TODAY,-7),art:"ziel",sichtbar:true,text:"Passspiel mit dem schwächeren Fuß weiter verbessern."});
   if(!voll){put(tid+"__config/main",cfg);return}
   /* Videos: vier Clips (einer mit Aufgabe und Frist, einer nur für drei Spieler, einer noch nicht freigegeben und ohne Kommentare) und ganze Spiele */
   const C=[{id:"dc1",titel:"Pressing nach Ballverlust",aufgabe:"Wohin hättest du nach dem Ballverlust laufen müssen?",an:"alle",frist:addD(TODAY,1)+"T18:00",at:ago(20)},
