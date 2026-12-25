@@ -165,6 +165,10 @@ TEAMS.forEach(([tid,name],ti)=>{
    const Y=TODAY.slice(0,4);
    [[Y+"-11-12","Termin","Elternabend","19:00",true],[Y+"-11-21","Turnier","Hallenturnier Musterstadt","10:00",true],[Y+"-12-04","Termin","Trainersitzung","20:00",false],[Y+"-12-12","Turnier","Nikolausturnier","09:30",true],[Y+"-12-18","Termin","Weihnachtsfeier","18:00",true]].forEach((e,i)=>{if(e[0]>TODAY)put(tid+"__events/ef"+i,{id:"ef"+i,datum:e[0],typ:e[1],titel:e[2],zeit:e[3],ort:e[4]?"Vereinsheim Musterstadt":"",eltern:e[4]})})}
   {const bet=.7+R()*.25,zt=.55+R()*.35;put(tid+"__vstat/main",{tid,ak:TEAMS[ti][2],n:cnt,tr:5,sp:gl.length,bet,betl:bet,zeit:zt,min:40,low:ri(0,2),lt:addD(TODAY,-7),ls:gl.length?gl.sort().slice(-1)[0][0]:null,naechste:[],fbet:bet>.9?4:bet>.8?3:2,fzeit:zt>.7?4:zt>.6?3:2,form:gl.slice().sort((x,y)=>y[0].localeCompare(x[0])).slice(0,5).map((g)=>g[1]>g[2]?"S":g[1]<g[2]?"N":"U").join(""),at:new Date().toISOString(),upd:new Date().toISOString()})}
+  /* Turnier mit Spielzeiten und Turnierplan (Sonntag in etwa zwei Wochen) */
+  {let d=addD(TODAY,12);while(dow(d)!==7)d=addD(d,1);
+   put(tid+"__games/gtu",{id:"gtu",nr:60,datum:d,art:"Hallenturnier",dauer:36,form,gewichtet:false,spielerzahl:nF,gegner:"Hallencup Musterstadt",ha:"",tore:null,gt:null,wertung:false,spieler:{},tu:{sp:[{g:CL[0],z:"10:00",t:null,gt:null},{g:CL[1],z:"10:36",t:null,gt:null},{g:CL[2],z:"11:24",t:null,gt:null}],mo:"dabei",min:12,pl:null,ln:"https://example.com/turnierplan"}});
+   put(tid+"__events/etu",{id:"etu",datum:d,typ:"Hallenturnier",gegner:"Hallencup Musterstadt",ha:"",spielId:"gtu",treffen:"09:15",beginn:"10:00",ende:"13:00",ort:"Sporthalle Musterstadt",eltern:true})}
   put(tid+"__events/e1",{id:"e1",datum:addD(TODAY,6),typ:"Termin",titel:"Elternabend",zeit:"19:00",ort:"Vereinsheim Musterstadt",eltern:true});
   put(tid+"__events/e2",{id:"e2",datum:addD(TODAY,9),typ:"Termin",titel:"Trainersitzung",zeit:"20:00",eltern:false});
   put(tid+"__events/e3",{id:"e3",datum:addD(TODAY,3),typ:"Teamevent",titel:"Kinoabend",treffen:"17:45",beginn:"18:00",ende:"20:30",ort:"Kino Musterstadt",detail:"Eintritt 8 € bitte passend mitbringen.\nAbholung 20:30 Uhr am Kino.",eltern:true});
