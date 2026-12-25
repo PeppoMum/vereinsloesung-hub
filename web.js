@@ -16,7 +16,8 @@ if(IOS){const vp=document.querySelector('meta[name="viewport"]');if(vp&&!/maximu
    Eigener Speicher nur für dieses Fenster: nichts wird auf dem Gerät gemerkt, Eingaben gehen nicht an den Server (siehe __vidNet unten). */
 const VS=((location.search.match(/[?&]vorschau=([se])(?:&|$)/)||[])[1])||"";
 window.__VORSCHAU=VS;window.__TRAINERDEV=(()=>{try{return!VS&&!!localStorage.getItem("u13role")}catch(e){return false}})();
-if(VS){const M=new Map();try{const t=localStorage.getItem("u13theme");if(t)M.set("u13theme",t)}catch(e){}
+if(VS){try{window.__LSR=localStorage}catch(e){}   /* nur für „neue Hinweise schon gesehen“ (hinw.js) */
+  const M=new Map();try{const t=localStorage.getItem("u13theme");if(t)M.set("u13theme",t)}catch(e){}
   const pm=location.hash.match(/^#([A-Za-z0-9]+)\./);if(pm)M.set("u13wer."+pm[1],JSON.stringify(VS==="s"?{r:"s"}:{r:"e",n:"Elternteil"}));
   const mem={getItem:(k)=>M.has(String(k))?M.get(String(k)):null,setItem:(k,v)=>{M.set(String(k),String(v))},removeItem:(k)=>{M.delete(String(k))},clear:()=>M.clear(),key:(i)=>[...M.keys()][i]||null,get length(){return M.size}};
   try{Object.defineProperty(window,"localStorage",{configurable:true,get:()=>mem})}catch(e){}}
@@ -55,6 +56,13 @@ const mkeyOf=(em)=>String(em||"").toLowerCase().replace(/[.]/g,"_").replace(/@/g
 /* Neue Konto-Anfrage: Benachrichtigung an die Trainer der Mannschaft (ohne Namen) */
 const kanfrPush=(tid)=>{if(tid)fs.doc("pushq/"+tid+"_q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)).set({art:"kanfr",t:Date.now(),tid}).catch(()=>{})};
 const isViewerHash=(/^#[A-Za-z0-9]+\.[A-Za-z0-9_-]{16,}$/.test(H)&&!/^#co[A-Za-z0-9]+\./.test(H)&&!isScout&&!KABKEY)||isKurz;
+/* Start: Aussehen (hell/dunkel, Hintergrund) steht vor dem ersten Bild fest. Wer hier schon als Trainer oder Leitung angemeldet war, sieht sofort Vereinsleiste und graue Vorschau
+   (Klasse laedt, siehe start.js), bis die Daten da sind; auf neuen Geräten bleibt die Seite bis zur Anmeldung ohne Menü (Klasse lohne).
+   Links für Spieler und Eltern und der Scouting-Link bleiben leer, bis ihre Ansicht steht (Klasse vlink), statt kurz das Trainer-Menü zu zeigen. */
+{const DE=document.documentElement;
+  if(isViewerHash||isScout){DE.classList.add("vlink");document.addEventListener("DOMContentLoaded",()=>DE.classList.remove("vlink"))}
+  else if(!KABKEY){DE.classList.add("laedt");if(!TRAINER)DE.classList.add("lohne");
+    try{const t=localStorage.getItem("u13theme")||"";if(t)DE.setAttribute("data-theme",t);const c=localStorage.getItem((t?t==="dark":matchMedia("(prefers-color-scheme:dark)").matches)?"u13bgD":"u13bgL");if(c)DE.style.setProperty("--bg",c)}catch(e){}}}
 /* Spieler-, Eltern- und externe Links als eigene App. Rechte ändern sich nicht: Die App zeigt dasselbe wie der Link im Browser.
    Android/Computer: eigene App-Datei (manifest-link) mit Startadresse „./?link“; beim Start wird der zuletzt geöffnete Link auf diesem Gerät wieder eingesetzt (siehe oben).
    iPhone/iPad: ohne App-Datei, dann speichert das iPhone genau die geöffnete Adresse samt Link. */
@@ -171,10 +179,13 @@ const SHARED=(()=>{try{return localStorage.getItem("u13shared")==="1"}catch(e){r
 async function wipeLocal(){
   try{await fs.terminate()}catch(e){}
   try{await fs.clearPersistence()}catch(e){}
-  try{Object.keys(localStorage).filter((k)=>/^(u13v:|u13rolle$|u13role$|u13kz\.|u13wer\.|u13kpid$)/.test(k)).forEach((k)=>localStorage.removeItem(k))}catch(e){}
+  try{Object.keys(localStorage).filter((k)=>/^(u13v:|u13rolle$|u13role$|u13kz\.|u13wer\.|u13kpid$|u13uid$|u13at$|u13vstart$)/.test(k)).forEach((k)=>localStorage.removeItem(k))}catch(e){}
 }
 async function signOutClean(){try{await auth.signOut()}catch(e){}await wipeLocal();location.reload()}
 
+/* Firebase-Bausteine: gleichzeitig laden, ausgeführt wird in dieser Reihenfolge. Beginnt schon, während die Seite noch gelesen wird. */
+let sdkP=null;const sdkLaden=()=>sdkP||(sdkP=Promise.all(["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"].map((f)=>loadScript(SDK+f))));
+if(!window.__DEMO&&cfgOk()&&!isViewerHash&&!isScout)sdkLaden().catch(()=>{});
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.async=false;s.onload=res;s.onerror=()=>rej(new Error("Konnte "+src+" nicht laden"));document.head.appendChild(s)})}
 const CSS='#u13login{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg,#f4f5f7);color:var(--tx,#1c1f24);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:auto}'
 +'#u13login .lc{width:100%;max-width:400px;background:var(--card,#fff);border:1px solid var(--ln,#e5e7eb);border-radius:16px;padding:22px 20px;box-shadow:0 8px 30px rgba(0,0,0,.08)}'
@@ -190,7 +201,9 @@ const CSS='#u13login{position:fixed;inset:0;z-index:9999;display:flex;align-item
 const ERR={"auth/invalid-credential":"E-Mail oder Passwort stimmt nicht.","auth/wrong-password":"E-Mail oder Passwort stimmt nicht.","auth/user-not-found":"E-Mail oder Passwort stimmt nicht.","auth/invalid-email":"Diese E-Mail-Adresse ist ungültig.","auth/email-already-in-use":"Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden.","auth/weak-password":"Das Passwort ist zu schwach (mindestens 10 Zeichen, am besten mehrere Wörter).","auth/too-many-requests":"Zu viele Versuche. Bitte kurz warten und erneut versuchen.","auth/network-request-failed":"Keine Verbindung zum Server.","auth/popup-closed-by-user":"Die Anmeldung wurde abgebrochen.","auth/cancelled-popup-request":"Die Anmeldung wurde abgebrochen.","auth/unauthorized-domain":"Diese Internetadresse ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).","auth/operation-not-allowed":"Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.","auth/missing-password":"Bitte ein Passwort eingeben.","auth/missing-email":"Bitte eine E-Mail-Adresse eingeben."};
 const errTxt=(e)=>ERR[e&&e.code]||("Das hat nicht geklappt"+(e&&(e.code||e.message)?" ("+(e.code||e.message)+")":"")+".");
 let ov=null;
+const laedtWeg=()=>document.documentElement.classList.remove("laedt","lohne");   /* Anmeldung, Hinweis oder Konto-Ansicht statt der grauen Vorschau */
 function overlay(html){
+  laedtWeg();
   if(!document.getElementById("u13css")){const st=document.createElement("style");st.id="u13css";st.textContent=CSS;document.head.appendChild(st)}
   if(!ov){ov=document.createElement("div");ov.id="u13login";(document.body||document.documentElement).appendChild(ov)}
   ov.innerHTML='<div class="lc"><h1>'+nmWeb()+' · Teamzentrale</h1><p class="sb">Für Trainer, Spieler und Eltern</p>'+html+"</div>";return ov;
@@ -558,24 +571,26 @@ function kRender(el){
       return}
   };
 }
+/* Angaben vom Server (alles gleichzeitig): Besitzer, eigener Eintrag, Verein, Einzelfreigaben. Ohne Netz: zuletzt gemerkter Stand (cache) */
+async function clubLaden(em){
+  let offline=false;const lies=(p,f)=>fs.doc(p).get().then(f).catch((e)=>{if(!denied(e))offline=true;return null});
+  const nurJa=(p)=>fs.doc(p).get().then(()=>true).catch((e)=>{if(!denied(e))offline=true;return false}),dat=(x)=>x.exists?x.data():null;
+  let[fixed,owner,frei,me,V,kf]=await Promise.all([nurJa("ownercheck/x"),nurJa("ownercheck/owner"),lies("ownercheck/frei",(x)=>!!x.exists),lies("mitglieder/"+em,dat),lies("verein/main",dat),
+    window.__DEMO?null:fs.collection("kfrei").where("email","==",em).get().then((r)=>{const k={};r.docs.forEach((d)=>{const x=d.data();if(x&&x.tid)k[x.tid]={stufe:x.stufe,ein:x.ein!==false,bis:x.bis||0,plan:x.plan||""}});return k}).catch(()=>null)]);
+  frei=!!frei;const cache=clubCache(em);
+  if(!offline&&V&&V.name)try{localStorage.setItem("u13vn",String(V.name).trim().replace(/\s+(am|an der|an|im|in der|ob der|bei)\s+\S.*$/i,""))}catch(x){}
+  if(offline){if(!cache)return{offline,leer:true};return{fixed:cache.fixed,me:cache.me,V:cache.V,owner:!!cache.owner,frei:!!cache.frei,offline}}
+  if(me&&kf&&!fixed&&me.rolle==="team")me={...me,kf};
+  return{fixed,me,V,owner,frei,offline}}
+const clubCache=(em)=>{try{return JSON.parse(localStorage.getItem("u13v:"+em)||"null")}catch(e){return null}};
+const clubMerken=(em,o)=>{if(!SHARED)try{localStorage.setItem("u13v:"+em,JSON.stringify({fixed:!!o.fixed,me:o.me,V:o.V,owner:o.owner,frei:o.frei}))}catch(e){}};
+const clubRolle=(o)=>o.fixed?"admin":(o.me&&o.me.rolle)||"";
+const clubMe=(o,em,rolle)=>{let me=o.me||{email:em,rolle:rolle,zu:[],tr:{},g:[],kader:{}};if(o.fixed&&me.rolle!=="admin")me={...me,rolle:"admin"};return me};
 async function clubInit(u){
   const em=lowC(u&&u.email);
-  let fixed=null,me=null,V=null,offline=false;
-  let owner=false,frei=false;
-  try{await fs.doc("ownercheck/x").get();fixed=true}catch(e){if(denied(e))fixed=false;else offline=true}
-  if(!offline){
-    try{await fs.doc("ownercheck/owner").get();owner=true}catch(e){if(!denied(e))offline=true}
-    try{const s=await fs.doc("ownercheck/frei").get();frei=!!s.exists}catch(e){if(!denied(e))offline=true}
-  }
-  if(!offline){
-    try{const s=await fs.doc("mitglieder/"+em).get();me=s.exists?s.data():null}catch(e){if(!denied(e))offline=true}
-    try{const s=await fs.doc("verein/main").get();V=s.exists?s.data():null;try{if(V&&V.name)localStorage.setItem("u13vn",String(V.name).trim().replace(/\s+(am|an der|an|im|in der|ob der|bei)\s+\S.*$/i,""))}catch(x){}}catch(e){if(!denied(e))offline=true}
-  }
-  let cache=null;try{cache=JSON.parse(localStorage.getItem("u13v:"+em)||"null")}catch(e){}
-  if(offline){
-    if(!cache){showInfo("Keine Verbindung","Die App wurde auf diesem Gerät noch nie online geöffnet. Bitte einmal mit Internet öffnen.","Neu laden");return null}
-    fixed=cache.fixed;me=cache.me;V=cache.V;owner=!!cache.owner;frei=!!cache.frei;
-  }
+  const o=await clubLaden(em);
+  if(o.leer){showInfo("Keine Verbindung","Die App wurde auf diesem Gerät noch nie online geöffnet. Bitte einmal mit Internet öffnen.","Neu laden");return null}
+  let{fixed,me,V}=o;const{owner,frei,offline}=o;
   if(!fixed&&!me&&!offline&&(!window.__DEMO||window.__DEMOKONTO)){const ek=await elternStart(em);if(ek)return{eltern:ek}}   /* Demo „Spieler/Eltern mit Konto“: Konto im Demo-Speicher */
   if(!V){
     if(!fixed&&!me&&!offline&&!window.__DEMO){await showInvite(em,einKey());return null}
@@ -587,21 +602,25 @@ async function clubInit(u){
     o.querySelector("#u13so").onclick=()=>signOutClean();
     o.querySelector("#u13ow").onclick=async()=>{try{await fs.doc("ownercheck/frei").delete();location.reload()}catch(e){o.querySelector("#u13ow").textContent="Hat nicht geklappt – erneut versuchen"}};
     return null}
-  const rolle=fixed?"admin":(me&&me.rolle);
+  const rolle=clubRolle({fixed,me});
   if((!rolle||ROLLEN_V.indexOf(rolle)<0)&&!offline&&!window.__DEMO){await showInvite(em,einKey());return null}
   if(!rolle||ROLLEN_V.indexOf(rolle)<0){showInfo("Dieses Konto ist nicht freigegeben.","Angemeldet als <b>"+E(em)+"</b>. Zugriff haben nur Personen, die der Verein freigegeben hat.");return null}
   einClear();
-  me=me||{email:em,rolle:rolle,zu:[],tr:{},g:[],kader:{}};
-  if(fixed&&me.rolle!=="admin")me={...me,rolle:"admin"};
-  if(!offline&&rolle==="team"&&!window.__DEMO){
-    try{const r=await fs.collection("kfrei").where("email","==",em).get();const kf={};r.docs.forEach((d)=>{const x=d.data();if(x&&x.tid)kf[x.tid]={stufe:x.stufe,ein:x.ein!==false,bis:x.bis||0,plan:x.plan||""}});me={...me,kf}}catch(e){}
-  }
-  if(!SHARED)try{localStorage.setItem("u13v:"+em,JSON.stringify({fixed:!!fixed,me,V,owner,frei}))}catch(e){}
-  /* Administratoren und Jugendleitung müssen sich mindestens alle 30 Tage neu anmelden (die Zugriffsregeln verlangen es ebenfalls) */
-  if((rolle==="admin"||rolle==="jugendleiter")&&!window.__DEMO){
-    const FRIST=30*864e5,check=async()=>{try{const r=await auth.currentUser.getIdTokenResult(),t=Date.parse(r.authTime);if(t&&Date.now()-t>FRIST){try{sessionStorage.setItem("u13expired","1")}catch(e){}await signOutClean()}}catch(e){}};
-    await check();setInterval(check,36e5);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
-  }
+  me=clubMe({fixed,me},em,rolle);
+  clubMerken(em,{fixed,me,V,owner,frei});
+  if(rolle==="admin"||rolle==="jugendleiter")await anmeldeFrist();
+  return clubSetzen(em,{fixed,me,V,owner,frei},rolle);
+}
+/* Administratoren und Jugendleitung müssen sich mindestens alle 30 Tage neu anmelden (die Zugriffsregeln verlangen es ebenfalls) */
+const FRIST=30*864e5;let fristAn=false;
+async function anmeldeFrist(){
+  if(window.__DEMO)return;
+  const check=async()=>{try{const r=await auth.currentUser.getIdTokenResult(),t=Date.parse(r.authTime);if(t&&!SHARED)try{localStorage.setItem("u13at",String(t))}catch(e){}if(t&&Date.now()-t>FRIST){try{sessionStorage.setItem("u13expired","1")}catch(e){}await signOutClean()}}catch(e){}};
+  await check();if(fristAn)return;fristAn=true;setInterval(check,36e5);document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});
+}
+/* Rolle, Mannschaft und Rechte für die App setzen */
+function clubSetzen(em,o,rolle){
+  const{fixed,me,V,owner,frei}=o;
   const ch=chooseTeam(V,me,rolle);
   window.__VEREIN=V;window.__VROLLE=rolle;window.__VFIXED=!!fixed;window.__VOWNER=owner;window.__VFREI=frei;window.__VALLOWED=ch.allowed.map((t)=>t.id);
   window.__VME={email:em,rolle,name:me.name||"",zu:me.zu||[],tr:me.tr||{},g:me.g||[],kader:me.kader||{},kf:me.kf||{},kat:me.kat||[],teams:ch.allowed.map((t)=>t.id)};
@@ -655,7 +674,7 @@ async function start(){
   if(!window.__DEMO&&!cfgOk()){showSetup();{wdOff=true;return new Promise(()=>{})}}
   if(!window.__DEMO)wdStart();wdStep="bausteine";
   try{
-    if(!window.__DEMO)for(const f of["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"])await loadScript(SDK+f);
+    if(!window.__DEMO)await sdkLaden();
   }catch(e){overlay('<div class="ms er">Die Firebase-Bausteine konnten nicht geladen werden. Bitte die Internetverbindung prüfen und die Seite neu laden.</div>');{wdOff=true;return new Promise(()=>{})}}
   fb=window.firebase;fb.initializeApp(CFG);auth=fb.auth();fs=fb.firestore();wdStep="speicher";
   if(SHARED){try{await auth.setPersistence(fb.auth.Auth.Persistence.SESSION)}catch(e){}try{await fs.clearPersistence()}catch(e){}}
@@ -664,9 +683,12 @@ async function start(){
   wdStep="anmeldung";let u=await firstUser();
   if(!u){await showLogin();u=auth.currentUser}
   if(needsVerify(u)){try{await u.reload()}catch(e){}u=auth.currentUser;if(needsVerify(u)){await showVerify(u);u=auth.currentUser}}
+  {const c=schnell(u);if(c){wdStep="daten";const em=lowC(u.email);clubSetzen(em,c,clubRolle(c));window.__zugriffOk=true;window.__frisch=false;window.__fsFrueh=fs;addSignOut();setzeRolle();
+    window.__CLUB=true;document.dispatchEvent(new Event("u13club"));pruefen(u,c);wdOff=true;return wrap()}}
   window.__webFs=fs;
   wdStep="verein";const ci=await clubInit(u);
   if(!ci){wdOff=true;return new Promise(()=>{})};
+  if(ci.eltern||ci.kabOnly)laedtWeg();else document.documentElement.classList.add("laedt");   /* nach dem Anmelden: graue Vorschau, bis die Daten da sind */
   if(ci.eltern){window.__ELTERN=true;await kontoView(ci.eltern.links,lowC(u.email));{wdOff=true;return new Promise(()=>{})}}
   if(ci.kabOnly){hideOverlay();document.documentElement.classList.add("kabmode");window.__KAB=true;window.__kabFs=fs;window.__kabOk=true;window.__kabReady=true;document.dispatchEvent(new Event("u13kab"));addSignOut();{wdOff=true;return new Promise(()=>{})}}
   /* Zugriffstest; bei leerer Mannschaft ein Grundgerüst anlegen, damit die Sicherung eingespielt werden kann */
@@ -678,17 +700,48 @@ async function start(){
     /* offline: weiter, die Daten kommen aus dem Gerätespeicher */
   }
   hideOverlay();addSignOut();
-  wdStep="rolle";await afterLogin();wdStep="daten";
+  wdStep="rolle";await afterLogin();wdStep="daten";if(!SHARED&&!window.__DEMO)try{localStorage.setItem("u13uid",u.uid||"")}catch(e){}
   window.__CLUB=true;document.dispatchEvent(new Event("u13club"));
   wdOff=true;   /* Vereins-App: es gibt Ansichten ohne Mannschaftsdaten, darum endet der Wächter hier */
   return wrap();
+}
+/* Schnellstart: Dieses Konto war auf diesem Gerät schon in der Mannschafts- oder Vereinsansicht. Dann erscheint sofort der letzte Stand vom Gerät, geprüft wird nebenher.
+   Bis die Prüfung durch ist (__frisch=false), schreibt die App nichts von selbst. Nicht für Scouts, Platzwarte und einzelne Kaderplanungen. */
+const lsG=(k)=>{try{return localStorage.getItem(k)||""}catch(e){return""}};
+function schnell(u){
+  if(!u||!u.uid||SHARED||window.__DEMO||wdNoPers()||lsG("u13uid")!==u.uid)return null;
+  const em=lowC(u.email),c=clubCache(em);if(!c||!c.V||!Array.isArray(c.V.teams))return null;
+  const rolle=clubRolle(c);if(["admin","jugendleiter","team"].indexOf(rolle)<0)return null;
+  if(rolle!=="team"&&!(Date.now()-(+lsG("u13at")||0)<FRIST))return null;
+  const o={...c,me:clubMe(c,em,rolle)},t=chooseTeam(o.V,o.me,rolle).team;if(!t)return null;
+  if(["voll","lesen"].indexOf(modeOf(rightsIn(o.me,rolle,t.id)))<0)return null;
+  const k=o.me.kf&&o.me.kf[t.id];if(k&&k.plan)return null;
+  return o}
+/* Rechte als Text: Ist der Text nach der Prüfung ein anderer, startet die App mit den neuen Rechten neu */
+const fest=(x)=>Array.isArray(x)?x.map(fest):x&&typeof x==="object"?Object.keys(x).sort().map((k)=>[k,fest(x[k])]):x;
+const rechteTxt=(o)=>{const me=o.me||{};return JSON.stringify(fest([!!o.fixed,clubRolle(o),me.zu||[],me.tr||{},me.g||[],me.kader||{},me.kf||{},!!o.owner,!!o.frei,((o.V&&o.V.teams)||[]).map((t)=>[t.id,t.name,t.ak,t.aktiv!==false])]))};
+async function pruefen(u,alt){
+  const em=lowC(u.email),o=await clubLaden(em),rolle=clubRolle(o);
+  const neuStart=()=>{try{localStorage.removeItem("u13uid")}catch(e){}location.reload()};   /* über den vollen Weg mit allen Hinweisen */
+  if(!o.offline){
+    if(!o.V||ROLLEN_V.indexOf(rolle)<0||(o.owner&&o.frei&&!o.fixed&&!o.me)){neuStart();return}
+    o.me=clubMe(o,em,rolle);clubMerken(em,o);
+    if(rechteTxt(o)!==rechteTxt(alt)){const g=clubCache(em);if(g&&g.V&&rechteTxt(g)===rechteTxt(o))location.reload();else neuStart();return}
+    try{const c=await fs.doc(T("config/main")).get();if(!c.exists&&window.__VMODE==="voll")await fs.doc(T("config/main")).set({saison:o.V.saison||"2026/27",mannschaft:window.__TEAM.ak||"",zaehlendeAbwesenheiten:{e:true,u:true,v:false,t:false}})}
+    catch(e){if(denied(e)){neuStart();return}}
+    if(rolle==="admin"||rolle==="jugendleiter")await anmeldeFrist();
+    window.__VEREIN=o.V;window.__VME.name=o.me.name||"";window.__VME.kat=o.me.kat||[];
+  }
+  window.__webFs=fs;window.__frisch=true;document.dispatchEvent(new Event("u13frisch"));
+  await scoutUndKarten();
 }
 /* ---------- Nach der Anmeldung: Rolle, Scouting-Schlüssel ---------- */
 let scoutKey="";
 const rndKey=()=>{const a=new Uint8Array(18);crypto.getRandomValues(a);return window.__TID+"-"+btoa(String.fromCharCode.apply(null,a)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=/g,"")};
 const rndClub=()=>"club-"+rndKey().replace(/^[^-]*-/,"");
 const denied=(e)=>!!(e&&/permission|denied|insufficient/i.test(String(e.code)+" "+String(e.message)));
-async function afterLogin(){
+async function afterLogin(){setzeRolle();await scoutUndKarten()}
+function setzeRolle(){
   const rolle=window.__VROLLE,rights=window.__VRIGHTS||[],owner=rolle==="admin"||rolle==="jugendleiter"||rights.indexOf("einstellungen")>=0;
   window.__webOwner=owner;
   window.__ROLE=window.__VMODE;window.__ACCT=(((auth.currentUser&&auth.currentUser.email)||"")+"").toLowerCase().replace(/[^a-z0-9@._-]/g,"_")||"main";
@@ -700,13 +753,18 @@ async function afterLogin(){
   const lbl=window.__ROLE==="scout"&&window.__KPLAN?(window.__KPLAN.edit?"· Nur Kaderplanung":"· Nur Kaderplanung (ansehen)"):{lesen:"· Nur Ansicht",scout:"· Scouting-Zugang"}[window.__ROLE];
   if(lbl){const t=document.querySelector(".top .note");if(t){const sp=document.createElement("span");sp.style.marginLeft="8px";sp.textContent=lbl;t.appendChild(sp)}}
   if(window.__ROLE==="scout"){window.__scoutLink=()=>"(nur für Trainer sichtbar)";return}
-  if(window.__ROLE==="lesen"){try{const r=await fs.doc(T("config/scout")).get();scoutKey=(r.exists&&r.data()&&r.data().k)||""}catch(e){}window.__scoutLink=()=>scoutKey?window.__WEB_BASE0+"#scout."+scoutKey:"(nicht verfügbar)";return}
+  window.__scoutLink=()=>scoutKey?window.__WEB_BASE0+"#scout."+scoutKey:window.__ROLE==="lesen"?"(nicht verfügbar)":"";
+  if(window.__ROLE==="voll"){window.__scoutNew=rolle==="admin"||rolle==="jugendleiter";window.__scoutClub=true}
+}
+async function scoutUndKarten(){
+  const rolle=window.__VROLLE;if(window.__ROLE==="scout")return;
+  if(window.__ROLE==="lesen"){try{const r=await fs.doc(T("config/scout")).get();scoutKey=(r.exists&&r.data()&&r.data().k)||""}catch(e){}return}
   /* Ein dauerhafter Scouting-Link für den ganzen Verein (verein/scout). Ihn legt automatisch die Leitung an; erneuern (Notfall) nur Leitung/Administrator. */
   const isLeit=rolle==="admin"||rolle==="jugendleiter";
   try{const r=await fs.doc("verein/scout").get();let k=r.exists&&r.data()&&r.data().k;if(!k&&isLeit){k=rndClub();await fs.doc("verein/scout").set({k})}
     if(!k){const r2=await fs.doc(T("config/scout")).get();k=r2.exists&&r2.data()&&r2.data().k}
     scoutKey=k||""}catch(e){}
-  window.__scoutLink=()=>scoutKey?window.__WEB_BASE0+"#scout."+scoutKey:"";window.__scoutNew=isLeit;window.__scoutClub=/^club-/.test(scoutKey||"");
+  window.__scoutClub=/^club-/.test(scoutKey||"");{const i=document.getElementById("sclink");if(i)i.value=window.__scoutLink()}
   let last=null;const tid=window.__TID;
   fs.doc(T("config/main")).onSnapshot((d)=>{const aus=!!(d.exists&&d.data()&&d.data().kaderAus);if(aus===last)return;const first=last===null;last=aus;
     const w=()=>fs.doc("pub/scout_"+tid).set({aus}).catch(()=>{});
@@ -976,7 +1034,17 @@ window.claude={use:async function(name){
 /* ---------- Offline-Start (Service Worker) und Installation ---------- */
 window.addEventListener("beforeinstallprompt",(e)=>{e.preventDefault();instEv=e;window.dispatchEvent(new Event("u13inst"))});
 window.addEventListener("appinstalled",()=>{instEv=null;const b=document.getElementById("u13instb");if(b)b.style.display="none"});
-if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.protocol+"//"+location.hostname)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.protocol+"//"+location.hostname)){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
+  /* Neue Fassung: die App startet vom Gerät, sw.js holt Neues im Hintergrund. Ist etwas Neues da, erscheint für Trainer und Leitung ein kleiner Hinweis; antippen lädt neu.
+     Links für Spieler und Eltern bekommen die neue Fassung einfach beim nächsten Öffnen. */
+  const SW=navigator.serviceWorker,VK=document.documentElement.dataset.v||"";let ts=0;
+  const frag=()=>{const c=SW.controller;if(!c||!VK)return;ts=Date.now();try{c.postMessage({u13check:VK})}catch(e){}};
+  if(SW.addEventListener){
+    window.addEventListener("load",()=>setTimeout(frag,1500));
+    SW.addEventListener("controllerchange",()=>setTimeout(frag,1500));
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-ts>6e5)frag()});
+    SW.addEventListener("message",(e)=>{if(!e.data||!e.data.u13neu||isViewerHash||isScout||document.getElementById("u13neu"))return;
+      const b=document.createElement("button");b.type="button";b.id="u13neu";b.textContent="Neue Version · antippen";b.onclick=()=>{b.disabled=true;location.reload()};document.body.appendChild(b)})}}
 })();
 
 
@@ -1022,3 +1090,4 @@ if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.pro
   setInterval(tick,250);
   document.addEventListener("click",()=>{setTimeout(tick,60)},true);
 })();
+/*v:40f91f36c95e*/
