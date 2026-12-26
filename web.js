@@ -1261,4 +1261,4 @@ if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.pro
   setInterval(tick,250);
   document.addEventListener("click",()=>{setTimeout(tick,60)},true);
 })();
-/*v:e9d8c1961102*/
+/*v:30b2cd4e25cb*/
