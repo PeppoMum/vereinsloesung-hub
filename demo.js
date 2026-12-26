@@ -133,30 +133,34 @@ const MON=addD(TODAY,1-dow(TODAY));
 const FN="Max Leon Finn Noah Paul Ben Luca Elias Jonas Felix Tim Malte Emil Anton Jan Moritz Lukas Kilian Carl Ole Mats Hugo Levi Niklas".split(" ");
 const LN="Muster Beispiel Probe Demo Test Platzhalter Exempel Sample Vorlage Modell Schema Entwurf Beleg Kopie Attrappe Nachbau Muster-Meier Probst Beispieler".split(" ");
 const CL="SV Musterstadt|FC Beispieldorf|TuS Platzhausen|SC Testfeld|Spvgg Demotal|BV Probeheim|VfL Zufallsburg|SG Loremberg|DJK Ipsumhagen|FSV Sampledorf|TSV Fiktivstadt|RW Exempelau".split("|");
-const TEAMS=[["m1","Minis","U6"],["g1","G1","U7"],["f2","F2","U8"],["f1","F1","U9"],["e2","E2","U10"],["e1","E1","U11"],["d2","D2","U12"],["d1","D1","U13"],["c2","C2","U14"],["c1","C1","U15"],["b1","B1","U17"],["a1","A1","U19"]];
+const TEAMS=[["g2","G2","U6"],["g1","G1","U7"],["f2","F2","U8"],["f1","F1","U9"],["e2","E2","U10"],["e1","E1","U11"],["d2","D2","U12"],["d1","D1","U13"],["c2","C2","U14"],["c1","C1","U15"],["b2","B2","U16"],["b1","B1","U17"],["a2","A2","U18"],["a1","A1","U19"]];
+/* Alter in Jahren → Name: 19 = A1, 18 = A2 … 7 = G1, 6 = G2 */
+const kz=(n)=>n<7?"G2":"ABCDEFG"[(19-n)>>1]+(n%2?1:2);
 /* Anstoßzeiten am Wochenende je Mannschaft verteilt (für die Kabinen-Automatik); Kleine zuerst */
-const ANSTOSS={m1:"09:30",g1:"09:30",f2:"10:00",f1:"10:00",e2:"11:00",e1:"11:00",d2:"12:15",d1:"12:15",c2:"13:30",c1:"13:30",b1:"15:00",a1:"16:30"},anstoss=(tid)=>ANSTOSS[tid]||"10:30";
-const FORM={m1:["3gg3",3],g1:["4gg4",4],f1:["5gg5",5],f2:["5gg5",5],e1:["7gg7",7],e2:["7gg7",7],d1:["9gg9",9],d2:["9gg9",9],c1:["11gg11",11],c2:["9gg9",9],b1:["11gg11",11],a1:["11gg11",11]};
+const ANSTOSS={g2:"09:30",g1:"09:30",f2:"10:00",f1:"10:00",e2:"11:00",e1:"11:00",d2:"12:15",d1:"12:15",c2:"13:30",c1:"13:30",b2:"15:00",b1:"15:00",a2:"16:30",a1:"16:30"},anstoss=(tid)=>ANSTOSS[tid]||"10:30";
+const FORM={g2:["3gg3",3],g1:["4gg4",4],f1:["5gg5",5],f2:["5gg5",5],e1:["7gg7",7],e2:["7gg7",7],d1:["9gg9",9],d2:["9gg9",9],c1:["11gg11",11],c2:["9gg9",9],b2:["11gg11",11],b1:["11gg11",11],a2:["11gg11",11],a1:["11gg11",11]};
 
 /* Spieldauer je Altersklasse */
-const DAUER={a:90,b:80,c:70,d:60,e:50,f:40,g:40,m:40};
+const DAUER={a:90,b:80,c:70,d:60,e:50,f:40,g:40};
 /* ---------- Trainingswoche ----------
-   A- bis D-Jugend dreimal, E- und F-Jugend zweimal, G-Jugend und Minis einmal pro Woche. Sommer draußen, im Winter (November bis März) auf dem Kunstrasen und in den drei Hallen.
+   A- bis D-Jugend dreimal, E- und F-Jugend zweimal, G-Jugend einmal pro Woche. Sommer draußen, im Winter (November bis März) auf dem Kunstrasen und in den drei Hallen.
    Mannschaft: [Platz, Tage, von, bis, Teile, Kabine an einzelnen Tagen]. Platzplan und Termine entstehen beide daraus. */
 const WOCHE={
-  sommer:{m1:[["p1",[1],"15:30","16:30",[1]]],g1:[["p1",[3],"16:00","17:00",[1]]],f2:[["p1",[1,3],"16:00","17:00",[3,4]]],f1:[["p1",[2,4],"16:00","17:00",[1,2]]],
+  sommer:{g2:[["p1",[1],"15:30","16:30",[1]]],g1:[["p1",[3],"16:00","17:00",[1]]],f2:[["p1",[1,3],"16:00","17:00",[3,4]]],f1:[["p1",[2,4],"16:00","17:00",[1,2]]],
     e2:[["p1",[1,3],"17:00","18:30",[3,4]]],e1:[["p1",[2,4],"17:00","18:30",[1,2]]],
     d2:[["p2",[1,3],"17:30","19:00",[3,4]],["p2",[5],"17:00","18:30",[3,4],{5:"2"}]],d1:[["p2",[2,4],"17:30","19:00",[1,2],{4:"0"}],["p2",[5],"17:00","18:30",[1,2]]],
-    c2:[["p1",[1,3],"18:30","20:00",[1,2,3,4]],["p1",[5],"17:00","18:30",[1,2,3,4],{5:"1"}]],c1:[["p1",[2,4,5],"18:30","20:00",[1,2,3,4]]],
+    c2:[["p1",[1,3],"18:30","20:00",[1,2,3,4]],["p1",[5],"17:00","18:30",[1,2,3,4],{5:"1"}]],c1:[["p1",[2,5],"18:30","20:00",[1,2,3,4]],["p1",[4],"18:30","20:00",[1,2]]],
+    b2:[["p3",[1],"18:30","20:00",[1,2]],["p3",[3],"18:30","20:00",[3,4]],["p1",[4],"18:30","20:00",[3,4]]],a2:[["p3",[1],"18:30","20:00",[3,4]],["p3",[3],"20:00","21:30",[1,2]],["p2",[5],"18:30","20:00",[1,2]]],
     b1:[["p2",[1],"18:30","20:00",[3,4]],["p3",[3,5],"18:30","20:00",[1,2],{3:"1"}]],a1:[["p3",[2,4],"19:00","20:30",[1,2,3,4],{2:"1"}],["p3",[5],"19:00","20:30",[3,4],{5:"3"}]],
     x1:[["p2",[2,4],"19:00","20:30",[1,2,3,4],{4:"1"}]],x2:[["p1",[3],"20:00","21:30",[1,2],{3:"2"}]]},
-  winter:{m1:[["h3",[1],"15:30","16:30",[1]]],g1:[["h1",[3],"16:00","17:00",[1]]],f2:[["h1",[1,3],"16:30","17:30",[2,3]]],f1:[["h1",[2,4],"16:00","17:00",[1,2]]],
+  winter:{g2:[["h3",[1],"15:30","16:30",[1]]],g1:[["h1",[3],"16:00","17:00",[1]]],f2:[["h1",[1,3],"16:30","17:30",[2,3]]],f1:[["h1",[2,4],"16:00","17:00",[1,2]]],
     e2:[["p1",[1],"17:00","18:30",[1,2],{1:"2"}],["h2",[3],"17:00","18:30",[1,2]]],e1:[["p1",[2],"17:00","18:30",[3,4]],["h1",[4],"17:00","18:30",[1,2,3]]],
     d2:[["p1",[1,3],"17:00","18:30",[3,4],{3:"3"}],["h2",[5],"17:00","18:30",[1,2]]],d1:[["p1",[2,4],"17:00","18:30",[1,2],{4:"0"}],["h1",[5],"16:00","17:30",[1,2,3]]],
     c2:[["p1",[1,3,5],"18:30","20:00",[1,2]]],c1:[["p1",[2,4],"18:30","20:00",[1,2]],["p1",[5],"17:00","18:30",[1,2],{5:"2"}]],
+    b2:[["h1",[1],"18:30","20:00",[1,2,3]],["p1",[3],"17:00","18:30",[1,2]],["p1",[4],"17:00","18:30",[3,4]]],a2:[["p1",[1],"20:00","21:30",[1,2]],["p1",[3],"20:00","21:30",[3,4]],["p1",[5],"20:00","21:30",[1,2]]],
     b1:[["p1",[1,3,5],"18:30","20:00",[3,4],{3:"1",5:"3"}]],a1:[["p1",[2,4],"18:30","20:00",[3,4],{2:"1"}],["p1",[5],"17:00","18:30",[3,4],{5:"3"}]],
     x1:[["p1",[2,4],"20:00","21:30",[1,2,3,4],{4:"1"}]],x2:[["p1",[3],"20:00","21:30",[1,2],{3:"2"}]]}};
-const STDK={m1:"1",c2:"4",g1:"1",f1:"1",f2:"2",e1:"2",e2:"3",d1:"3",d2:"4",c1:"4",b1:"0",a1:"0",x1:"0",x2:"2"};
+const STDK={g2:"1",b2:"2",a2:"1",c2:"4",g1:"1",f1:"1",f2:"2",e1:"2",e2:"3",d1:"3",d2:"4",c1:"4",b1:"0",a1:"0",x1:"0",x2:"2"};
 const WINTER=/^(11|12|01|02|03)$/.test(TODAY.slice(5,7)),PLAN=WINTER?"winter":"sommer";
 /* Auch in den Ferien wird trainiert, frei ist nur an den Feiertagen zum Jahreswechsel */
 const FREI=(d)=>/-(12-2[456]|12-31|01-01)$/.test(d);
@@ -171,7 +175,7 @@ const put=(p,d)=>store.set(p,JSON.parse(JSON.stringify(d)));
 /* ---------- Mannschaften mit erfundenen Daten ---------- */
 const SPT=["Passspiel unter Druck","Umschalten nach Ballgewinn","1 gegen 1 offensiv","Torabschluss nach Flanke","Spielaufbau über außen","Ballannahme in Bewegung"];
 TEAMS.forEach(([tid,name],ti)=>{
-  const [form,nF]=FORM[tid],cnt=nF+ri(4,6)+(nF>9?3:0),dau=DAUER[tid[0]],klein=/^[fgm]/.test(tid),doppelt=/^[cd]/.test(tid),pl=[];
+  const [form,nF]=FORM[tid],cnt=nF+ri(4,6)+(nF>9?3:0),dau=DAUER[tid[0]],klein=/^[fg]/.test(tid),doppelt=/^[cd]/.test(tid),pl=[];
   for(let i=0;i<cnt;i++){const k=(ti*3+i*5)%FN.length;pl.push({id:"p"+(i+1),slot:i+1,vorname:FN[k],name:LN[(k*7+i+ti)%LN.length],geburtsdatum:(2027-TEAMS[ti][2].slice(1))+"-"+pad(ri(1,12))+"-"+pad(ri(1,28)),positionen:i===0?["TW"]:shuf(["IV","AV","ZM","OM","ST","FL"]).slice(0,ri(1,2)),torwart:i===0,aktiv:true,nr:i+1})}
   pl.forEach((p)=>put(tid+"__players/"+p.id,p));
   const ids=pl.map((p)=>p.id);
@@ -180,9 +184,9 @@ TEAMS.forEach(([tid,name],ti)=>{
   const alt=[];for(let d=addD(TODAY,-84);d<TODAY;d=addD(d,1))if(einheit(tid,d))alt.push(d);
   let da=0,moegl=0;
   alt.forEach((d,i)=>{const sp={},k=i-(alt.length-5),id=k>=0?"t"+k:"ta"+i;ids.forEach((p)=>{const r=R();sp[p]=r<fleiss[p]?"x":r<fleiss[p]+(1-fleiss[p])*.55?"e":r<fleiss[p]+(1-fleiss[p])*.7?"u":"v";if(sp[p]!=="v"){moegl++;if(sp[p]==="x")da++}});put(tid+"__trainings/"+id,{id,datum:d,spieler:sp})});
-  /* Spiele: jede Woche eins, D- und C-Jugend regelmäßig Samstag und Sonntag, G-Jugend und Minis alle zwei Wochen */
+  /* Spiele: jede Woche eins, D- und C-Jugend regelmäßig Samstag und Sonntag, G-Jugend alle zwei Wochen */
   const gl=[],SA=addD(TODAY,(13-dow(TODAY))%7),tage=[];let gmin=0,gzahl=0,TP=addD(TODAY,-15);while(dow(TP)!==6)TP=addD(TP,-1);
-  for(let w=-12;w<=10;w++){if(/^[gm]/.test(tid)&&(w+12+ti)%2)continue;const sa=addD(SA,7*w);if(sa===TP)continue;const d=FREI(sa)?addD(sa,1):sa;if(!FREI(d))tage.push([d,/^[gm]/.test(tid)?((w+12+ti)>>1)%2:(w+12+ti)%2]);
+  for(let w=-12;w<=10;w++){if(/^g/.test(tid)&&(w+12+ti)%2)continue;const sa=addD(SA,7*w);if(sa===TP)continue;const d=FREI(sa)?addD(sa,1):sa;if(!FREI(d))tage.push([d,/^g/.test(tid)?((w+12+ti)>>1)%2:(w+12+ti)%2]);
     if(doppelt&&d===sa&&(w<0?w%3===0:w>=5&&w%3===2)&&!FREI(addD(sa,1)))tage.push([addD(sa,1),(w+13+ti)%2])}
   tage.forEach(([d,aus],i)=>{const past=d<TODAY,sp={};
     ids.forEach((id)=>{const r=R(),z=Math.round(dau*(.5+R()*.5));if(past)sp[id]=r<.86?{status:"k",minuten:z}:{status:"t",minuten:0};if(past&&r<.86){gmin+=z;gzahl++}});
@@ -201,7 +205,7 @@ TEAMS.forEach(([tid,name],ti)=>{
    put(tid+"__events/etu",{id:"etu",datum:d,typ:"Hallenturnier",gegner:"Hallencup Musterstadt",ha:"",spielId:"gtu",treffen:"09:15",beginn:"10:00",ende:"13:00",ort:"Sporthalle Musterstadt",eltern:true})}
   /* gespieltes Turnier: unter Spiele steht die Platzierung */
   {let d=addD(TODAY,-15);while(dow(d)!==6)d=addD(d,-1);
-   put(tid+"__games/gtp",{id:"gtp",nr:61,datum:d,art:"Hallenturnier",dauer:36,form,gewichtet:false,spielerzahl:nF,gegner:"Winterturnier Beispieldorf",ha:"",tore:/^[fgm]/.test(tid)?null:3,gt:/^[fgm]/.test(tid)?null:3,wertung:!/^[fgm]/.test(tid),spieler:{},tu:{sp:[{g:CL[3],z:"10:00",t:2,gt:1},{g:CL[4],z:"10:36",t:0,gt:0},{g:CL[5],z:"11:24",t:1,gt:2}],mo:"dabei",min:12,pl:/^[fgm]/.test(tid)?null:"3/4"}})}
+   put(tid+"__games/gtp",{id:"gtp",nr:61,datum:d,art:"Hallenturnier",dauer:36,form,gewichtet:false,spielerzahl:nF,gegner:"Winterturnier Beispieldorf",ha:"",tore:/^[fg]/.test(tid)?null:3,gt:/^[fg]/.test(tid)?null:3,wertung:!/^[fg]/.test(tid),spieler:{},tu:{sp:[{g:CL[3],z:"10:00",t:2,gt:1},{g:CL[4],z:"10:36",t:0,gt:0},{g:CL[5],z:"11:24",t:1,gt:2}],mo:"dabei",min:12,pl:/^[fg]/.test(tid)?null:"3/4"}})}
   put(tid+"__events/e1",{id:"e1",datum:WERKTAG(addD(TODAY,6)),typ:"Termin",titel:"Elternabend",zeit:"19:00",ort:"Vereinsheim Musterstadt",eltern:true});
   put(tid+"__events/e2",{id:"e2",datum:WERKTAG(addD(TODAY,9)),typ:"Termin",titel:"Trainersitzung",zeit:"20:00",eltern:false});
   put(tid+"__events/e3",{id:"e3",datum:WERKTAG(addD(TODAY,3)),typ:"Teamevent",titel:"Kinoabend",treffen:"17:45",beginn:"18:00",ende:"20:30",ort:"Kino Musterstadt",detail:"Eintritt 8 € bitte passend mitbringen.\nAbholung 20:30 Uhr am Kino.",eltern:true});
@@ -218,7 +222,7 @@ TEAMS.forEach(([tid,name],ti)=>{
   {const n0=+TEAMS[ti][2].slice(1),n=Math.min(19,n0+1),sa="2027/28",plid="kp"+tid,pt=n%2===0?n+1:n-1,auto=Array.from(new Set([n-1,n,pt])).filter((x)=>x>=6&&x<=19);
    const TWn=n<=10?0:2,POS=n<=11?[...(TWn?[["Torwart",TWn,1]]:[]),["Abwehr",4,0],["Mittelfeld",5,0],["Angriff",3,0]]:[["Torwart",2,1],["Innenverteidiger",n<=13?3:4,0],["Außenverteidiger",n<=13?2:4,0],["Zentrales MF",n<=13?4:5,0],["Außenmittelfeld",0,0],["Flügel",3,0],["Stürmer",2,0]];
    const lk=(id,name,c,z)=>({id,name,c,z:z||0});
-   const plan={id:plid,name:"U"+n+" "+sa,stufe:"U"+n,saison:sa,ziel:{f:n<=11?12:n<=13?14:18,t:TWn},min:{f:n<=11?11:n<=13?13:17,t:TWn?1:0},max:{f:n<=11?14:n<=13?16:20,t:TWn},frist:"2028-04-30",fristName:"Go/No-Go-Entscheidung",
+   const plan={id:plid,name:kz(n)+" "+sa,stufe:"U"+n,saison:sa,ziel:{f:n<=11?12:n<=13?14:18,t:TWn},min:{f:n<=11?11:n<=13?13:17,t:TWn?1:0},max:{f:n<=11?14:n<=13?16:20,t:TWn},frist:"2028-04-30",fristName:"Go/No-Go-Entscheidung",
     pos:POS.map((x,i)=>({id:"x"+i,name:x[0],soll:x[1],tw:!!x[2]})),
     status:[lk("go","Fest eingeplant (Go)","g",1),lk("gof","Wackelkandidat (Go mit Frist)","y",1),lk("ngf","Entwicklungsfall (No-Go mit Frist)","o",1),lk("ng","Keine Perspektive (No-Go)","r",0)],
     rollen:[{id:"an",name:"Ankerspieler",c:"g"},{id:"st",name:"Startelf",c:"b"},{id:"sr",name:"Startelf bis Rotation",c:"ac"},{id:"rp",name:"Rotation, großes Entwicklungspotenzial",c:"p"},{id:"ro",name:"Rotation",c:"be"}],
@@ -233,7 +237,7 @@ TEAMS.forEach(([tid,name],ti)=>{
    /* gescoutete Spieler: Jahrgänge nach Regel sichtbar, zwei bewusst außerhalb */
    const ages=auto.concat([n+3<=19?n+3:n-3,n-3>=6?n-3:n+4]);
    ages.forEach((a,i)=>{for(let k=0;k<(i<auto.length?5:2);k++){const id="kq_x"+i+"_"+k,vor=pick(FN),nach=pick(LN),r=R(),ph=pick(["be","ka","ka","pe","pa","pa","en","en","zu","zu","zu","ab"]),st=["be","ka","pe","pa","en","zu"].indexOf(ph),NX=[["be","Noch einmal beim Spiel ansehen"],["ka","Eltern anrufen"],["pe","Termin fürs Probetraining bestätigen"],["pa","Eindruck mit dem Trainerteam besprechen"],["en","Rückmeldung der Familie abwarten"]].find((x)=>x[0]===ph),by=2028-a,inP=i<auto.length&&k<4;
-      mk(id,{vorname:vor,name:nach,geb:by+"-"+pad(ri(1,12))+"-"+pad(ri(1,28)),verein:pick(CL),mannschaft:"U"+(a-1)+" / "+pick(["1","2"]),nr:String(ri(2,18)),fuss:pick(["rechts","links","beidfüßig"]),groesse:String(ri(140,175)),
+      mk(id,{vorname:vor,name:nach,geb:by+"-"+pad(ri(1,12))+"-"+pad(ri(1,28)),verein:pick(CL),mannschaft:kz(a-1),nr:String(ri(2,18)),fuss:pick(["rechts","links","beidfüßig"]),groesse:String(ri(140,175)),
         pos:{[pick(posNames)]:2},kr:{te:ri(5,9),ta:ri(4,9),at:ri(4,9),pe:ri(5,9)},staerken:"Schnell, gutes Auge.",schwaechen:"Zweikampfverhalten.",notiz:"Erfundene Demo-Person.",
         beob:[[ri(5,20),"Schnell im Umschalten, sucht mutig das Eins-gegen-Eins."],[ri(28,60),"Gute Ballkontrolle, stellt den Körper früh richtig."]].slice(0,k%2?1:2).map((b,q)=>({id:"b"+q+id,datum:addD(TODAY,-b[0]),anlass:"Spielbeobachtung",bew:ri(6,9),notiz:b[1]})),
         kontakt:inP&&(st>=1||st<0)?[{id:"c"+id,datum:addD(TODAY,-ri(3,25)),kanal:"Telefon",mit:"Eltern",text:"Freundliches Gespräch, Interesse ist da."}]:[],
@@ -244,9 +248,9 @@ TEAMS.forEach(([tid,name],ti)=>{
     [[(x)=>!tor(x),plan.ziel.f+[-2,1,-1,0,-3,-1][ti%6]],[tor,TWn]].forEach(([f,max])=>{let zu=P.filter(([,x])=>f(x)&&zaehlt(x)).length-max;
      for(const eigen of[false,true])for(const wk of["wa","sw","zu"])for(const [k,x] of P){if(zu<=0)break;const m=x.plans[plid];if(!f(x)||m.wk!==wk||(x.typ==="eigen")!==eigen)continue;
       if(eigen){m.wk=zu%2?"en":"un";m.status="ngf"}else{m.wk="un";m.phase="ka";m.next={text:"Eltern anrufen",datum:addD(TODAY,ri(1,14)),wer:"Erika Beispiel"};x.probe=[]}put(k,x);zu--}})}
-   put(tid+"__kobs/ko1",{id:"ko1",verein:CL[ti%CL.length],mannschaft:"U"+(n-1),datum:WERKTAG(addD(TODAY,ri(2,9))),zeit:"11:00",entf:ri(5,40)+" km",status:"geplant",blick:"Beispiel: Rechtsverteidiger beobachten",notiz:"",personIds:[]});
-   put(tid+"__kobs/ko3",{id:"ko3",verein:CL[(ti+7)%CL.length],mannschaft:"U"+(n-1),datum:WERKTAG(addD(TODAY,ri(10,20))),zeit:"12:30",entf:ri(5,40)+" km",status:"geplant",blick:"Zwei Mittelfeldspieler ansehen",notiz:"",personIds:[]});
-   put(tid+"__kobs/ko2",{id:"ko2",verein:CL[(ti+4)%CL.length],mannschaft:"U"+n,datum:addD(TODAY,-ri(6,20)),zeit:"10:00",entf:ri(5,40)+" km",status:"erledigt",blick:"",notiz:"Erledigt (erfunden)",personIds:[]})}
+   put(tid+"__kobs/ko1",{id:"ko1",verein:CL[ti%CL.length],mannschaft:kz(n-1),datum:WERKTAG(addD(TODAY,ri(2,9))),zeit:"11:00",entf:ri(5,40)+" km",status:"geplant",blick:"Beispiel: Rechtsverteidiger beobachten",notiz:"",personIds:[]});
+   put(tid+"__kobs/ko3",{id:"ko3",verein:CL[(ti+7)%CL.length],mannschaft:kz(n-1),datum:WERKTAG(addD(TODAY,ri(10,20))),zeit:"12:30",entf:ri(5,40)+" km",status:"geplant",blick:"Zwei Mittelfeldspieler ansehen",notiz:"",personIds:[]});
+   put(tid+"__kobs/ko2",{id:"ko2",verein:CL[(ti+4)%CL.length],mannschaft:kz(n),datum:addD(TODAY,-ri(6,20)),zeit:"10:00",entf:ri(5,40)+" km",status:"erledigt",blick:"",notiz:"Erledigt (erfunden)",personIds:[]})}
   put(tid+"__config/main",{saison:"2026/27",mannschaft:name,kontakte:[{titel:"Trainerteam",zeilen:"Max Mustermann · 0123 456789"}],zaehlendeAbwesenheiten:{e:true,u:true,v:false,t:false},spielformen:[{id:form,name:nF+" gegen "+nF,spieler:nF}],staff:[{id:"s1",name:"Max Mustermann",rolle:"Trainer",owner:true}],trainerToDos:[{name:"Max Mustermann",text:"Aufwärmen und Hauptteil"},{name:"Erika Beispiel",text:"Torwarttraining, Abschlussspiel"}]});
 });
 
@@ -260,8 +264,8 @@ TEAMS.forEach(([tid,name],ti)=>{
   const gamesOf=(tid)=>[...store.entries()].filter(([k])=>k.indexOf(tid+"__games/")===0).map(([,v])=>v).sort((a,b)=>a.datum.localeCompare(b.datum));
   TEAMS.forEach(([tid])=>gamesOf(tid).forEach((g,i)=>{g.nr=i+1;put(tid+"__games/"+g.id,g)}));   /* Spielnummern fortlaufend nach Datum */
   const idx={v:1,stand:new Date(Date.now()-2*36e5).toISOString(),aktiv:true,teams:{}};
-  [["a1",true,2],["b1",true,1],["c1",true,2],["c2",true,3],["d1",true,3],["d2",true,5],["e1",true,4],["e2",true,4],["f1",false,0],["f2",false,0],["g1",false,0],["m1",false,0]].forEach(([tid,liga,platz])=>{   /* Tabellen für alle Mannschaften bis einschließlich U10 (und D1/D2) */
-    const AK={a:["Bezirksliga A-Junioren","A-Junioren"],b:["Kreisliga A B-Junioren","B-Junioren"],c:["Kreisliga B C-Junioren","C-Junioren"],m:["Spielfest","Bambini"],d:["Kreisliga B D-Junioren","D-Junioren"],e:["Kreisliga C E-Junioren","E-Junioren"],f:["Spielfest","F-Junioren"],g:["Spielfest","Bambini"]}[tid[0]];
+  [["a1",true,2],["a2",true,4],["b1",true,1],["b2",true,3],["c1",true,2],["c2",true,3],["d1",true,3],["d2",true,5],["e1",true,4],["e2",true,4],["f1",false,0],["f2",false,0],["g1",false,0],["g2",false,0]].forEach(([tid,liga,platz])=>{   /* Tabellen für alle Mannschaften bis einschließlich E2 */
+    const AK={a:["Bezirksliga A-Junioren","A-Junioren"],b:["Kreisliga A B-Junioren","B-Junioren"],c:["Kreisliga B C-Junioren","C-Junioren"],d:["Kreisliga B D-Junioren","D-Junioren"],e:["Kreisliga C E-Junioren","E-Junioren"],f:["Spielfest","F-Junioren"],g:["Spielfest","G-Junioren"]}[tid[0]];
     const cfg=store.get(tid+"__config/main");
     cfg.fd={team:"https://www.fussball.de/mannschaft/demo/-/saison/2627/team-id/"+fdid(tid)+"#!/",liga:liga?"https://www.fussball.de/spieltagsuebersicht/demo/-/staffel/DEMOSTAFFEL#!/":""};put(tid+"__config/main",cfg);
     const own="TuS Musterstadt "+tid.toUpperCase(),gs=gamesOf(tid),sp=[],fut=gs.filter((g)=>g.datum>=TODAY);
@@ -284,7 +288,7 @@ TEAMS.forEach(([tid,name],ti)=>{
     idx.teams[fdid(tid)]={tids:[tid],ok:true,fehler:null,abgeholt:idx.stand,geaendert:idx.stand,nSpiele:sp.length,nTabelle:T.length,eigen:own}});
   /* Vereinsspielplan: alle Heimspiele der nächsten 14 Tage (Jugend aus den Demo-Spielen, dazu Senioren und Alte Herren) */
   {const bis=addD(TODAY,14),vs=[];
-    TEAMS.forEach(([tid,name,ak])=>gamesOf(tid).filter((g)=>g.ha==="H"&&g.datum>=TODAY&&g.datum<=bis).forEach((g)=>vs.push({id:"DV"+g.id,d:g.datum,z:anstoss(tid),heim:"TuS Musterstadt "+tid.toUpperCase(),gast:g.gegner||NAMES[1],mannschaft:ak||name,wett:"Kreisliga",ort:"Sportanlage Musterstadt, Beispielweg 1, 12345 Musterstadt"})));
+    TEAMS.forEach(([tid,name])=>gamesOf(tid).filter((g)=>g.ha==="H"&&g.datum>=TODAY&&g.datum<=bis).forEach((g)=>vs.push({id:"DV"+g.id,d:g.datum,z:anstoss(tid),heim:"TuS Musterstadt "+tid.toUpperCase(),gast:g.gegner||NAMES[1],mannschaft:name,wett:"Kreisliga",ort:"Sportanlage Musterstadt, Beispielweg 1, 12345 Musterstadt"})));
     [[2,"15:00","TuS Musterstadt","SC Testfeld","Herren","Kreisliga A"],[2,"12:45","TuS Musterstadt II","BV Probeheim 2","Herren","Kreisliga C"],[6,"19:00","TuS Musterstadt","SG Loremberg","Alte Herren","Freundschaftsspiele"],[9,"15:00","TuS Musterstadt","VfL Zufallsburg","Herren","Kreisliga A"]]
       .forEach(([n,z,heim,gast,mannschaft,wett],i)=>vs.push({id:"DVS"+i,d:addD(TODAY,n),z,heim,gast,mannschaft,wett,ort:"Sportanlage Musterstadt, Beispielweg 1, 12345 Musterstadt"}));
     vs.sort((x,y)=>(x.d+x.z).localeCompare(y.d+y.z));
@@ -301,7 +305,7 @@ TEAMS.forEach(([tid,name],ti)=>{
 
 
 /* ---------- Verein, Rollen, Personen ---------- */
-put("verein/main",{name:"TuS Musterstadt (Demo)",ort:"Musterstadt",heim:"Sportplatz Musterstadt",saison:"2026/27",teams:TEAMS.map(([id,name,ak])=>({id,name,ak,aktiv:true})),arten:ARTEN,bereiche:[{id:"mini",name:"Minis bis F1",teams:["m1","g1","f1","f2"]},{id:"mitte",name:"E2 bis D1",teams:["e1","e2","d1","d2"]},{id:"gross",name:"C2 bis A1",teams:["c1","c2","b1","a1"]}],settings:{ausgrauenTage:42,erinnerungTage:21,loeschMonate:24},kontakteVerein:[],fussball:{vereinLink:"https://www.fussball.de/verein/demo/-/id/DEMOVEREIN0000000000000000000000#!/"}});
+put("verein/main",{name:"TuS Musterstadt (Demo)",ort:"Musterstadt",heim:"Sportplatz Musterstadt",saison:"2026/27",teams:TEAMS.map(([id,name,ak])=>({id,name,ak,aktiv:true})),arten:ARTEN,bereiche:[{id:"mini",name:"G2 bis F1",teams:["g2","g1","f1","f2"]},{id:"mitte",name:"E2 bis D1",teams:["e1","e2","d1","d2"]},{id:"gross",name:"C2 bis A1",teams:["c1","c2","b1","b2","a1","a2"]}],settings:{ausgrauenTage:42,erinnerungTage:21,loeschMonate:24},kontakteVerein:[],fussball:{vereinLink:"https://www.fussball.de/verein/demo/-/id/DEMOVEREIN0000000000000000000000#!/"}});
 const memDoc=(email,name,art,teams)=>{const a=ARTEN.find((x)=>x.id===art),all=TEAMS.map((t)=>t[0]),tl=teams==="*"?all:teams,tr={};tl.forEach((t)=>{tr[t]=a.rechte.slice()});return{email,name,rolle:"team",zu:[{art,teams:teams==="*"?[]:tl,...(teams==="*"?{alle:true}:{})}],tr,g:a.gl.slice(),kader:{}}};
 if(KONTO){/* Spieler und Eltern sind keine Mitglieder des Vereins: sie kommen über ihr Konto (siehe „Konten“ unten) */}
 else if(P.rolle==="admin"||P.rolle==="jugendleiter"||P.rolle==="platzwart")put("mitglieder/"+EMAIL,{email:EMAIL,name:"Demo-Person",rolle:P.rolle,zu:[],tr:{},g:P.rolle==="platzwart"?[]:["plan","kurz"],kader:{}});
@@ -309,7 +313,7 @@ else if(P.kplan)put("mitglieder/"+EMAIL,{email:EMAIL,name:"Demo-Person",rolle:"t
 else put("mitglieder/"+EMAIL,memDoc(EMAIL,"Demo-Person",P.art,P.teams));
 [["erika.beispiel@beispiel.test","Erika Beispiel","trainer",["d2"]],["jonas.probe@beispiel.test","Jonas Probe","cotrainer",["d1"]],["lena.muster@beispiel.test","Lena Muster","sportleiter",["e1","e2"]]].forEach(([e,n,a,t])=>put("mitglieder/"+e,memDoc(e,n,a,t)));
 /* Jede Mannschaft hat Trainer, die größeren auch Co-Trainer */
-[["Max Mustermann","trainer",["d1"]],["Karl Entwurf","trainer",["a1"]],["Rosa Vorlage","cotrainer",["a1"]],["Peter Exempel","trainer",["b1"]],["Dirk Attrappe","cotrainer",["b1"]],["Holger Modell","trainer",["c1"]],["Nina Schema","trainer",["c2"]],["Uwe Nachbau","cotrainer",["c1","c2"]],["Sven Beleg","trainer",["e1"]],["Mia Kopie","trainer",["e2"]],["Tom Sample","trainer",["f1"]],["Anna Test","trainer",["f2"]],["Jule Platzhalter","trainer",["g1"]],["Bernd Probst","trainer",["m1"]],["Olaf Muster","torwart","*"]].forEach(([n,a,t])=>{const e=n.toLowerCase().replace(" ",".")+"@beispiel.test";put("mitglieder/"+e,memDoc(e,n,a,t))});
+[["Max Mustermann","trainer",["d1"]],["Karl Entwurf","trainer",["a1"]],["Rosa Vorlage","cotrainer",["a1"]],["Peter Exempel","trainer",["b1"]],["Dirk Attrappe","cotrainer",["b1"]],["Holger Modell","trainer",["c1"]],["Nina Schema","trainer",["c2"]],["Uwe Nachbau","cotrainer",["c1","c2"]],["Sven Beleg","trainer",["e1"]],["Mia Kopie","trainer",["e2"]],["Tom Sample","trainer",["f1"]],["Anna Test","trainer",["f2"]],["Jule Platzhalter","trainer",["g1"]],["Bernd Probst","trainer",["g2"]],["Ralf Skizze","trainer",["a2"]],["Eva Entwurf","trainer",["b2"]],["Olaf Muster","torwart","*"]].forEach(([n,a,t])=>{const e=n.toLowerCase().replace(" ",".")+"@beispiel.test";put("mitglieder/"+e,memDoc(e,n,a,t))});
 put("anfragen/kai.beispieler@beispiel.test",{name:"Kai Beispieler",rollen:["trainer"],teams:["f1"],sonst:"",at:new Date(Date.now()-5*36e5).toISOString(),status:"offen"});
 /* Saisonwechsel: drei Mannschaften haben ihre Spieler schon vorbereitet */
 ["a1","d1","e1"].forEach((tid,i)=>{const c=store.get(tid+"__config/main"),ids=[...store.entries()].filter(([k])=>k.indexOf(tid+"__players/")===0).map(([,x])=>x.id),n=[5,2,1][i];c.swPrep={keep:ids.slice(0,-n),gehen:ids.slice(-n),neu:[]};put(tid+"__config/main",c)});
@@ -326,7 +330,7 @@ const KTAG={};
 {const zz=(t)=>+t.slice(0,2)*60+ +t.slice(3),hm=(m)=>pad(Math.floor(m/60))+":"+pad(m%60),bis=addD(TODAY,14),offen={a1:1,d1:1};
   const hs=[...store.entries()].filter(([k,g])=>k.indexOf("__games/")>0&&g.ha==="H"&&g.datum>=TODAY&&g.datum<=bis).map(([k,g])=>({tid:k.split("__")[0],g})).sort((x,y)=>(x.g.datum+anstoss(x.tid)).localeCompare(y.g.datum+anstoss(y.tid)));
   hs.forEach(({tid,g})=>{if(offen[tid]){offen[tid]=0;return}
-    const a=zz(anstoss(tid)),b=a+DAUER[tid[0]]+15,TL=/^[fgm]/.test(tid)?[[1],[2],[3],[4]]:/^[de]/.test(tid)?[[1,2],[3,4]]:[[1,2,3,4]];
+    const a=zz(anstoss(tid)),b=a+DAUER[tid[0]]+15,TL=/^[fg]/.test(tid)?[[1],[2],[3],[4]]:/^[de]/.test(tid)?[[1,2],[3,4]]:[[1,2,3,4]];
     for(const p of["p1","p2","p3"])for(const teil of TL)if(!slots.some((x)=>x.datum===g.datum&&x.platz===p&&zz(x.von)<b&&zz(x.bis)>a&&x.teil.some((q)=>teil.includes(q)))){slots.push({id:"s"+(++sn),tid,art:"Spiel",platz:p,von:hm(a),bis:hm(b),datum:g.datum,txt:"gegen "+g.gegner,teil});return}})}
 /* Beispiel: Kabine 3 donnerstags gesperrt (Lauftreff) – die D1 teilt sich dann Kabine 0 mit der A1; weitere Mannschaften außerhalb der App */
 put("plaene/platz",{plaetze:PL,kabinen:["0","1","2","3","4"],extern:[{id:"x1",name:"Erste",eigene:true,fd:"Herren · TuS Musterstadt"},{id:"x2",name:"AH",fd:"Alte Herren · TuS Musterstadt"}],kabSperren:[{id:"ks1",kabine:"3",tag:4,grund:"Lauftreff"}],stdKabine:STDK,stdKabineTag:KTAG,slots,plans:[{id:"sommer",name:"Sommerplan"},{id:"winter",name:"Winterplan"}],aktiv:PLAN,aus:[]});
