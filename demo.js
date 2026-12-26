@@ -1,5 +1,5 @@
 /* ===== Demo-Ansicht der Vereinslösung =====
-   Wird nur aktiv, wenn die Adresse mit #demo:<rolle> endet. Alles läuft im Browser mit ERFUNDENEN Daten (Lorem-ipsum-Namen, erfundene Vereine).
+   Wird nur aktiv, wenn die Adresse mit #demo:<rolle> endet. Alles läuft im Browser mit ERFUNDENEN Daten (erfundene Namen und Vereine).
    Es gibt keine Verbindung zur echten Datenbank, nichts wird gespeichert, ein Neuladen setzt alles zurück.
    Nichts geht nach draußen: keine Datenbank, keine Benachrichtigung, kein Kalender, kein WhatsApp/E-Mail/Teilen (siehe „Schutz“ unten).
    Die Demo hat einen eigenen Gerätespeicher und berührt nichts, was die echte App auf diesem Gerät gemerkt hat. */
@@ -143,9 +143,10 @@ const store=new Map();
 const put=(p,d)=>store.set(p,JSON.parse(JSON.stringify(d)));
 
 /* ---------- Mannschaften mit erfundenen Daten ---------- */
+const SPT=["Passspiel unter Druck","Umschalten nach Ballgewinn","1 gegen 1 offensiv","Torabschluss nach Flanke","Spielaufbau über außen","Ballannahme in Bewegung"];
 TEAMS.forEach(([tid,name],ti)=>{
   const [form,nF]=FORM[tid],cnt=nF+ri(4,6),pl=[];
-  for(let i=0;i<cnt;i++){const k=(ti*3+i*5)%FN.length;pl.push({id:"p"+(i+1),slot:i+1,vorname:FN[k],name:LN[(k*7+i+ti)%LN.length],geburtsdatum:(2013-ti%4)+"-"+pad(ri(1,12))+"-"+pad(ri(1,28)),positionen:i===0?["TW"]:shuf(["IV","AV","ZM","OM","ST","FL"]).slice(0,ri(1,2)),torwart:i===0,aktiv:true,nr:i+1})}
+  for(let i=0;i<cnt;i++){const k=(ti*3+i*5)%FN.length;pl.push({id:"p"+(i+1),slot:i+1,vorname:FN[k],name:LN[(k*7+i+ti)%LN.length],geburtsdatum:(2027-TEAMS[ti][2].slice(1))+"-"+pad(ri(1,12))+"-"+pad(ri(1,28)),positionen:i===0?["TW"]:shuf(["IV","AV","ZM","OM","ST","FL"]).slice(0,ri(1,2)),torwart:i===0,aktiv:true,nr:i+1})}
   pl.forEach((p)=>put(tid+"__players/"+p.id,p));
   const ids=pl.map((p)=>p.id);
   [-35,-28,-21,-14,-7].forEach((off,i)=>{const d=addD(TODAY,off),sp={};ids.forEach((id)=>{const r=R();sp[id]=r<.75?"x":r<.85?"e":r<.92?"u":"v"});put(tid+"__trainings/t"+i,{id:"t"+i,datum:d,spieler:sp})});
@@ -157,18 +158,21 @@ TEAMS.forEach(([tid,name],ti)=>{
   /* weitere gespielte Spiele, damit jede Mannschaft 9 Ergebnisse für die Formkurve hat */
   for(let k=0;!/^[fgm]/.test(tid)&&gl.length<9;k++){let d=addD(TODAY,-61-7*k);while(dow(d)<6)d=addD(d,1);const to=pick([0,1,2,3,4]),gg=pick([0,1,2,3]),sp={};ids.forEach((id)=>{sp[id]={status:R()<.7?"k":"t",minuten:30}});gl.push([d,to,gg]);
     put(tid+"__games/gv"+k,{id:"gv"+k,nr:20+k,art:"Meisterschaft",datum:d,dauer:60,form,gewichtet:true,spielerzahl:nF,gegner:pick(CL),ha:k%2?"A":"H",tore:to,gt:gg,wertung:true,spieler:sp})}
-  /* Termine bis Ende Dezember (Auswertungen zählen trotzdem nur bis heute) */
-  {const END=TODAY.slice(0,4)+"-12-31";let n=0,gi=8;
+  /* Termine für die nächsten elf Wochen, damit die Demo zu jeder Jahreszeit gefüllt ist (Auswertungen zählen trotzdem nur bis heute) */
+  {const END=addD(TODAY,77);let n=0,gi=8;
    for(let d=addD(TODAY,1);d<=END;d=addD(d,1)){const w=dow(d);
-    if(w===2||w===4){put(tid+"__trainings/tf"+(n++),{id:"tf"+n,datum:d,spieler:{}})}
-    if(w===6&&Math.round((new Date(d+"T12:00:00")-new Date(TODAY+"T12:00:00"))/864e5/7)%2===ti%2&&d>addD(TODAY,26)&&d<=TODAY.slice(0,4)+"-12-20"){put(tid+"__games/g"+gi,{id:"g"+gi,nr:gi,datum:d,art:/^[fgm]/.test(tid)?"Turnier":"Meisterschaft",dauer:60,form,gewichtet:true,spielerzahl:nF,gegner:pick(CL),ha:gi%2?"A":"H",tore:null,gt:null,wertung:true,spieler:{}});gi++}}
-   const Y=TODAY.slice(0,4);
-   [[Y+"-11-12","Termin","Elternabend","19:00",true],[Y+"-11-21","Turnier","Hallenturnier Musterstadt","10:00",true],[Y+"-12-04","Termin","Trainersitzung","20:00",false],[Y+"-12-12","Turnier","Nikolausturnier","09:30",true],[Y+"-12-18","Termin","Weihnachtsfeier","18:00",true]].forEach((e,i)=>{if(e[0]>TODAY)put(tid+"__events/ef"+i,{id:"ef"+i,datum:e[0],typ:e[1],titel:e[2],zeit:e[3],ort:e[4]?"Vereinsheim Musterstadt":"",eltern:e[4]})})}
+    if(w===2||w===4){put(tid+"__trainings/tf"+(n++),{id:"tf"+(n-1),datum:d,spieler:{}});
+     put(tid+"__events/et"+n,{id:"et"+n,datum:d,typ:"Training",trainId:"tf"+(n-1),schwerpunkt:SPT[n%SPT.length],detail:n%2?"Rondo 5 gegen 2, danach Spielform 6 gegen 6":"",ctask:n%3?"":"Torwarttraining",beginn:"17:30",ende:"19:00",ort:"Sportanlage Musterstadt",eltern:true})}
+    if(w===6&&Math.round((new Date(d+"T12:00:00")-new Date(TODAY+"T12:00:00"))/864e5/7)%2===ti%2&&d>addD(TODAY,26)&&d<=addD(TODAY,70)){put(tid+"__games/g"+gi,{id:"g"+gi,nr:gi,datum:d,art:/^[fgm]/.test(tid)?"Turnier":"Meisterschaft",dauer:60,form,gewichtet:true,spielerzahl:nF,gegner:pick(CL),ha:gi%2?"A":"H",tore:null,gt:null,wertung:true,spieler:{}});gi++}}
+   [[19,"Termin","Trainersitzung","20:00",false],[32,"Teamevent","Bowlingabend","18:00",true],[46,"Termin","Mannschaftsfoto","17:00",true],[61,"Termin","Infoabend zur neuen Saison","19:00",true]].map((e)=>[addD(TODAY,e[0]),...e.slice(1)]).forEach((e,i)=>{if(e[0]>TODAY)put(tid+"__events/ef"+i,{id:"ef"+i,datum:e[0],typ:e[1],titel:e[2],zeit:e[3],ort:e[4]?"Vereinsheim Musterstadt":"",eltern:e[4]})})}
   {const bet=.7+R()*.25,zt=.55+R()*.35;put(tid+"__vstat/main",{tid,ak:TEAMS[ti][2],n:cnt,tr:5,sp:gl.length,bet,betl:bet,zeit:zt,min:40,low:ri(0,2),lt:addD(TODAY,-7),ls:gl.length?gl.sort().slice(-1)[0][0]:null,naechste:[],fbet:bet>.9?4:bet>.8?3:2,fzeit:zt>.7?4:zt>.6?3:2,form:gl.slice().sort((x,y)=>y[0].localeCompare(x[0])).slice(0,5).map((g)=>g[1]>g[2]?"S":g[1]<g[2]?"N":"U").join(""),at:new Date().toISOString(),upd:new Date().toISOString()})}
   /* Turnier mit Spielzeiten und Turnierplan (Sonntag in etwa zwei Wochen) */
   {let d=addD(TODAY,12);while(dow(d)!==7)d=addD(d,1);
    put(tid+"__games/gtu",{id:"gtu",nr:60,datum:d,art:"Hallenturnier",dauer:36,form,gewichtet:false,spielerzahl:nF,gegner:"Hallencup Musterstadt",ha:"",tore:null,gt:null,wertung:false,spieler:{},tu:{sp:[{g:CL[0],z:"10:00",t:null,gt:null},{g:CL[1],z:"10:36",t:null,gt:null},{g:CL[2],z:"11:24",t:null,gt:null}],mo:"dabei",min:12,pl:null,ln:"https://example.com/turnierplan"}});
    put(tid+"__events/etu",{id:"etu",datum:d,typ:"Hallenturnier",gegner:"Hallencup Musterstadt",ha:"",spielId:"gtu",treffen:"09:15",beginn:"10:00",ende:"13:00",ort:"Sporthalle Musterstadt",eltern:true})}
+  /* gespieltes Turnier: unter Spiele steht die Platzierung */
+  {let d=addD(TODAY,-15);while(dow(d)!==6)d=addD(d,-1);
+   put(tid+"__games/gtp",{id:"gtp",nr:61,datum:d,art:"Hallenturnier",dauer:36,form,gewichtet:false,spielerzahl:nF,gegner:"Winterturnier Beispieldorf",ha:"",tore:/^[fgm]/.test(tid)?null:3,gt:/^[fgm]/.test(tid)?null:3,wertung:!/^[fgm]/.test(tid),spieler:{},tu:{sp:[{g:CL[3],z:"10:00",t:2,gt:1},{g:CL[4],z:"10:36",t:0,gt:0},{g:CL[5],z:"11:24",t:1,gt:2}],mo:"dabei",min:12,pl:/^[fgm]/.test(tid)?null:"3/4"}})}
   put(tid+"__events/e1",{id:"e1",datum:addD(TODAY,6),typ:"Termin",titel:"Elternabend",zeit:"19:00",ort:"Vereinsheim Musterstadt",eltern:true});
   put(tid+"__events/e2",{id:"e2",datum:addD(TODAY,9),typ:"Termin",titel:"Trainersitzung",zeit:"20:00",eltern:false});
   put(tid+"__events/e3",{id:"e3",datum:addD(TODAY,3),typ:"Teamevent",titel:"Kinoabend",treffen:"17:45",beginn:"18:00",ende:"20:30",ort:"Kino Musterstadt",detail:"Eintritt 8 € bitte passend mitbringen.\nAbholung 20:30 Uhr am Kino.",eltern:true});
@@ -178,9 +182,9 @@ TEAMS.forEach(([tid,name],ti)=>{
   /* Leibchendienst heute: erscheint an Trainingstagen in der Startseiten-Karte „Training heute“ */
   put(tid+"__dienste/d4",{id:"d4",art:"Leibchen",datum:TODAY,bis:null,label:"",spielText:"",spieler:[ids[3]]});
   if(addD(MON,5)>=TODAY)put(tid+"__dienste/d3",{id:"d3",art:"Leibchen",datum:addD(MON,5),bis:null,label:"",spielText:"",spieler:[ids[1]]});
-  put(tid+"__todos/t1",{id:"t1",typ:"todo",text:"Lorem ipsum Bälle aufpumpen.",datum:addD(TODAY,3),wer:"Max Mustermann",done:false});
-  put(tid+"__todos/t2",{id:"t2",typ:"todo",text:"Dolor sit amet Trikots abholen.",datum:null,wer:null,done:true});
-  put(tid+"__notes/n1",{id:"n1",pid:ids[1],datum:addD(TODAY,-10),art:"notiz",kategorie:"Allgemein",text:"Lorem ipsum dolor sit amet, consetetur sadipscing elitr.",sichtbar:false});
+  put(tid+"__todos/t1",{id:"t1",typ:"todo",text:"Bälle aufpumpen",datum:addD(TODAY,3),wer:"Max Mustermann",done:false});
+  put(tid+"__todos/t2",{id:"t2",typ:"todo",text:"Trikots abholen",datum:null,wer:null,done:true});
+  put(tid+"__notes/n1",{id:"n1",pid:ids[1],datum:addD(TODAY,-10),art:"beobachtung",kategorie:"Allgemein",text:"Sehr aufmerksam, setzt Hinweise sofort um.",sichtbar:false});
   /* Kaderplanung für die kommende Saison + Scouting-Datenbank (erfundene Personen) */
   {const n0=+TEAMS[ti][2].slice(1),n=Math.min(19,n0+1),sa="2027/28",plid="kp"+tid,pt=n%2===0?n+1:n-1,auto=Array.from(new Set([n-1,n,pt])).filter((x)=>x>=6&&x<=19);
    const TWn=n<=10?0:2,POS=n<=11?[...(TWn?[["Torwart",TWn,1]]:[]),["Abwehr",4,0],["Mittelfeld",5,0],["Angriff",3,0]]:[["Torwart",2,1],["Innenverteidiger",n<=13?3:4,0],["Außenverteidiger",n<=13?2:4,0],["Zentrales MF",n<=13?4:5,0],["Außenmittelfeld",0,0],["Flügel",3,0],["Stürmer",2,0]];
@@ -201,12 +205,12 @@ TEAMS.forEach(([tid,name],ti)=>{
    const ages=auto.concat([n+3<=19?n+3:n-3,n-3>=6?n-3:n+4]);
    ages.forEach((a,i)=>{for(let k=0;k<(i<auto.length?3:1);k++){const id="kq_x"+i+"_"+k,vor=pick(FN),nach=pick(LN),r=R(),ph=pick(["be","be","ka","pe","pa","en","zu"]),by=2028-a,inP=i<auto.length&&k<2;
       mk(id,{vorname:vor,name:nach+" (Demo)",geb:by+"-"+pad(ri(1,12))+"-"+pad(ri(1,28)),verein:pick(CL),mannschaft:"U"+(a-1)+" / "+pick(["1","2"]),nr:String(ri(2,18)),fuss:pick(["rechts","links","beidfüßig"]),groesse:String(ri(140,175)),
-        pos:{[pick(posNames)]:2},kr:{te:ri(5,9),ta:ri(4,9),at:ri(4,9),pe:ri(5,9)},staerken:"Lorem ipsum: schnell, gutes Auge.",schwaechen:"Dolor sit amet: Zweikampfverhalten.",notiz:"Erfundene Demo-Person.",
+        pos:{[pick(posNames)]:2},kr:{te:ri(5,9),ta:ri(4,9),at:ri(4,9),pe:ri(5,9)},staerken:"Schnell, gutes Auge.",schwaechen:"Zweikampfverhalten.",notiz:"Erfundene Demo-Person.",
         beob:[{id:"b"+id,datum:addD(TODAY,-ri(5,40)),bew:ri(5,9),text:"Beispielhafte Beobachtung (erfunden).",von:"Demo-Scout"}],
         plans:inP?{[plid]:{phase:ph,prio:pick(["a","b","c"]),rolle:"",kontakt:r<.3,wunsch:"",next:{}}}:{}})}});
    put(tid+"__kobs/ko1",{id:"ko1",verein:CL[ti%CL.length],mannschaft:"U"+(n-1),datum:addD(TODAY,ri(2,9)),zeit:"11:00",entf:ri(5,40)+" km",status:"geplant",blick:"Beispiel: Rechtsverteidiger beobachten",notiz:"",personIds:[]});
    put(tid+"__kobs/ko2",{id:"ko2",verein:CL[(ti+4)%CL.length],mannschaft:"U"+n,datum:addD(TODAY,-ri(6,20)),zeit:"10:00",entf:ri(5,40)+" km",status:"erledigt",blick:"",notiz:"Erledigt (erfunden)",personIds:[]})}
-  put(tid+"__config/main",{saison:"2026/27",mannschaft:name,kontakte:[{titel:"Trainerteam",zeilen:"Max Mustermann · 0123 456789"}],zaehlendeAbwesenheiten:{e:true,u:true,v:false,t:false},spielformen:[{id:form,name:nF+" gegen "+nF,spieler:nF}],staff:[{id:"s1",name:"Max Mustermann",rolle:"Trainer",owner:true}]});
+  put(tid+"__config/main",{saison:"2026/27",mannschaft:name,kontakte:[{titel:"Trainerteam",zeilen:"Max Mustermann · 0123 456789"}],zaehlendeAbwesenheiten:{e:true,u:true,v:false,t:false},spielformen:[{id:form,name:nF+" gegen "+nF,spieler:nF}],staff:[{id:"s1",name:"Max Mustermann",rolle:"Trainer",owner:true}],trainerToDos:[{name:"Max Mustermann",text:"Aufwärmen und Hauptteil"},{name:"Erika Beispiel",text:"Torwarttraining, Abschlussspiel"}]});
 });
 
 /* ---------- FUSSBALL.DE (erfundene Daten: Spielplan, Tabelle, Abweichungen zum Ausprobieren) ---------- */
@@ -285,9 +289,9 @@ put("plaene/platz",{plaetze:PL,kabinen:["0","1","2","3","4"],extern:[{id:"x1",na
     put("pfrei/f~"+e1.id+"~"+d,{slot:e1.id,datum:d,tid:"e1",platz:"p1",teil:e1.teil.slice(),von:e1.von,bis:e1.bis,up,by:"Lena Muster"});
     put("pnahme/"+d+"~"+e1.id+"~1",{datum:d,tid:"d1",platz:"p1",v:1,von:e1.von,bis:e1.bis,art:"Zusätzlich",qs:e1.id,up,by:"Jonas Probe"})}}
 /* To-Dos und ein Anliegen */
-put("todos/demo1",{text:"Lorem ipsum: Trikotsatz für die Saison bestellen",von:EMAIL,vname:"Demo-Person",fuer:EMAIL,fname:"",bis:addD(TODAY,5),done:false,at:new Date().toISOString()});
-put("todos/demo2",{text:"Dolor sit amet: Hallenzeiten im Winter abstimmen",von:EMAIL,vname:"Demo-Person",fuer:EMAIL,fname:"",bis:"",done:false,at:new Date().toISOString()});
-put("anliegen/demoa1",{id:"demoa1",von:"erika.beispiel@beispiel.test",vname:"Erika Beispiel",r_jl:true,r_ad:true,r_sl:false,art:"platz",betreff:"Rasenplatz am Freitag",text:"Lorem ipsum: Dürfen wir am Freitag zusätzlich den Rasenplatz nutzen?",at:new Date().toISOString(),st:"offen",msgs:[]});
+put("todos/demo1",{text:"Trikotsatz für die Saison bestellen",von:EMAIL,vname:"Demo-Person",fuer:EMAIL,fname:"",bis:addD(TODAY,5),done:false,at:new Date().toISOString()});
+put("todos/demo2",{text:"Hallenzeiten abstimmen",von:EMAIL,vname:"Demo-Person",fuer:EMAIL,fname:"",bis:"",done:false,at:new Date().toISOString()});
+put("anliegen/demoa1",{id:"demoa1",von:"erika.beispiel@beispiel.test",vname:"Erika Beispiel",r_jl:true,r_ad:true,r_sl:false,art:"platz",betreff:"Rasenplatz am Freitag",text:"Dürfen wir am Freitag zusätzlich den Rasenplatz nutzen?",at:new Date().toISOString(),st:"offen",msgs:[]});
 /* Zwei Spiele an Wochentagen (heute bzw. morgen), damit der Hinweis in der Demo zu sehen ist */
 let hd=TODAY;if(dow(hd)>5)hd=addD(hd,8-dow(hd));
 put("kabinen/"+hd,{datum:hd,eintraege:[{id:"k1",kabine:"1",art:"Heim",tid:"d1",von:"18:00",bis:"20:15",txt:"gegen "+CL[0]},{id:"k2",kabine:"2",art:"Gast",fremd:CL[0],von:"18:00",bis:"20:15",txt:"bei D1"}]});
@@ -325,15 +329,15 @@ const SEED={},BWTG=["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalte
   S.antw=[["dh4",1,"Wir standen beim Gegentor viel zu weit auseinander."],["dh4",3,"Das Pressing vorne hat gut geklappt!"],["dh4",5,"Ich war nach dem Ballverlust zu langsam zurück."],["dh5",2,"Mache ich, bringe ich am Donnerstag mit."]];
   Object.assign(cfg,{hinweise:H,aufgQuote:true},voll?{videos:true,abm:true,abmErw:{s:true,t:false,a:true},bw:{win:10,tags:["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalten"]}}:{});
   /* Eingang: Nachrichten von Spielern und Eltern (eine schon beantwortet) */
-  [["df1",30,"Frage","Wann beginnt das Hallentraining?",1,"s","Ab November immer donnerstags. Bis dann!"],["df2",5,"Idee","Können wir im Training mal ein kleines Turnier spielen?",2,"s"],["df3",28,"Anliegen","Wir sind in den Herbstferien eine Woche verreist.",3,"e"]]
+  [["df1",30,"Frage","Wann ist das nächste Hallentraining?",1,"s","Donnerstag um 17:30 Uhr in der Halle. Bis dann!"],["df2",5,"Idee","Können wir im Training mal ein kleines Turnier spielen?",2,"s"],["df3",28,"Anliegen","Wir sind in den Ferien eine Woche verreist.",3,"e"]]
     .forEach(([id,h,art,text,i,ro,an])=>put(tid+"__fbin/"+id,{id,at:ago(h),art,text,von:ro==="e"?"Elternteil von "+nm(i):nm(i),rolle:ro,pid:ids[i],r:hexN(32),gelesen:!!an,...(an?{antwort:an,antwortVon:"Max Mustermann",antwortAm:ago(h-3)}:{})}));
   /* Notizen und Entwicklungsziele (mit Schrift und Aufzählung), Beobachtungen nur intern */
-  const N=[[1,-12,"ziel",true,"**Ziel bis zur Winterpause:** schwächerer Fuß\n• jeden Tag 10 Minuten Wand-Pässe links\n• im Training bewusst links abschließen"],[1,-30,"notiz",true,"Sehr gute Entwicklung im Spielaufbau, *weiter so*!"],[2,-8,"notiz",false,"Gespräch mit den Eltern wegen Schulstress geführt, Training vorerst nur zweimal pro Woche."],
-    [3,-18,"ziel",true,"Kopfballspiel verbessern: Absprung und Timing."],[4,-5,"notiz",true,"__Kapitän__ beim letzten Spiel, hat das super gemacht."],[5,-22,"ziel",false,"Mehr Mut im Eins-gegen-Eins."],[6,-3,"notiz",true,"Toller Einsatz im Training, auch bei Regen."],[7,-40,"ziel",true,"Ausdauer: bis zu den Herbstferien zweimal pro Woche laufen."]];
+  const N=[[1,-12,"ziel",true,"**Ziel für die nächsten Wochen:** schwächerer Fuß\n• jeden Tag 10 Minuten Wand-Pässe links\n• im Training bewusst links abschließen"],[1,-30,"beobachtung",false,"Sehr gute Entwicklung im Spielaufbau, *weiter so*!"],[2,-8,"beobachtung",false,"Gespräch mit den Eltern wegen Schulstress geführt, Training vorerst nur zweimal pro Woche."],
+    [3,-18,"ziel",true,"Kopfballspiel verbessern: Absprung und Timing."],[4,-5,"beobachtung",false,"__Kapitän__ beim letzten Spiel, hat das super gemacht."],[5,-22,"ziel",false,"Mehr Mut im Eins-gegen-Eins."],[6,-3,"beobachtung",false,"Toller Einsatz im Training, auch bei Regen."],[7,-40,"ziel",true,"Ausdauer: bis zu den Ferien zweimal pro Woche laufen."]];
   if(voll){N.forEach(([i,d,art,sb,text],k)=>put(tid+"__notes/dn"+k,{id:"dn"+k,pid:ids[i],datum:addD(TODAY,d),art,sichtbar:sb,text,autor:k%2?"Erika Beispiel":"Max Mustermann"}));
     put(tid+"__notes/dnb1",{id:"dnb1",pid:ids[2],datum:addD(TODAY,-6),art:"beobachtung",anlass:"Training",sichtbar:false,text:"Nur intern: wirkte unkonzentriert, nach dem Training kurz nachfragen."});
     put(tid+"__notes/dnt1",{id:"dnt1",pid:"team",datum:addD(TODAY,-2),art:"notiz",sichtbar:false,ort:"start",text:"**Diese Woche:** Fokus auf Umschalten nach Ballverlust.\n• Dienstag: Pressing-Spielformen\n• Donnerstag: Abschlussspiel"});
-    put(tid+"__notes/dnt2",{id:"dnt2",pid:"team",datum:addD(TODAY,-9),art:"notiz",sichtbar:false,ort:"allg",text:"Hallenzeiten im Winter: Freitag 16 bis 17:30 Uhr in der Sporthalle."})}
+    put(tid+"__notes/dnt2",{id:"dnt2",pid:"team",datum:addD(TODAY,-9),art:"notiz",sichtbar:false,ort:"allg",text:"Hallenzeiten: Freitag 16 bis 17:30 Uhr in der Sporthalle."})}
   else put(tid+"__notes/dn0",{id:"dn0",pid:ids[1],datum:addD(TODAY,-7),art:"ziel",sichtbar:true,text:"Passspiel mit dem schwächeren Fuß weiter verbessern."});
   if(!voll){put(tid+"__config/main",cfg);return}
   /* Videos: vier Clips (einer mit Aufgabe und Frist, einer nur für drei Spieler, einer noch nicht freigegeben und ohne Kommentare) und ganze Spiele */
