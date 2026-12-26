@@ -240,14 +240,17 @@ TEAMS.forEach(([tid,name],ti)=>{
    /* eigene Spieler: bleiben sie? */
    pl.forEach((pp,i)=>{const r=R(),wk=r<.4?"zu":r<.75?"sw":r<.92?"wa":"un";mk("kq_e"+pp.id,{typ:"eigen",sid:pp.id,sp:{name:pp.name,vorname:pp.vorname,geburtsdatum:pp.geburtsdatum,positionen:pp.positionen},pos:{[pp.torwart&&TWn?posNames[0]:posNames[(TWn?1:0)+i%(posNames.length-(TWn?1:0))]]:2},plans:{[plid]:{status:r<.8?"go":r<.92?"gof":"ngf",rolle:pick(["an","st","sr","rp","ro"]),wk,phase:"",prio:"",kontakt:false,wunsch:"",next:{}}}})});
    /* gescoutete Spieler: Jahrgänge nach Regel sichtbar, zwei bewusst außerhalb */
+   const TRD=[...store.entries()].filter(([k,x])=>k.indexOf(tid+"__events/")===0&&x.typ==="Training"&&x.datum>=TODAY).map(([,x])=>x.datum).sort(),TRN=(t)=>TRD.find((d)=>d>=addD(TODAY,t))||addD(TODAY,t);   /* Probetraining nur an echten Trainingstagen */
    const ages=auto.concat([n+3<=19?n+3:n-3,n-3>=6?n-3:n+4]);
    ages.forEach((a,i)=>{for(let k=0;k<(i<auto.length?5:2);k++){const id="kq_x"+i+"_"+k,vor=pick(FN),nach=pick(LN),r=R(),ph=pick(["be","ka","ka","pe","pa","pa","en","en","zu","zu","zu","ab"]),st=["be","ka","pe","pa","en","zu"].indexOf(ph),NX=[["be","Noch einmal beim Spiel ansehen"],["ka","Eltern anrufen"],["pe","Termin fürs Probetraining bestätigen"],["pa","Eindruck mit dem Trainerteam besprechen"],["en","Rückmeldung der Familie abwarten"]].find((x)=>x[0]===ph),by=2028-a,inP=i<auto.length&&k<4;
       mk(id,{vorname:vor,name:nach,geb:by+"-"+pad(ri(1,12))+"-"+pad(ri(1,28)),verein:pick(CL),mannschaft:kz(a-1),nr:String(ri(2,18)),fuss:pick(["rechts","links","beidfüßig"]),groesse:String(ri(140,175)),
         pos:{[pick(posNames)]:2},kr:{te:ri(5,9),ta:ri(4,9),at:ri(4,9),pe:ri(5,9)},staerken:"Schnell, gutes Auge.",schwaechen:"Zweikampfverhalten.",notiz:"Erfundene Demo-Person.",
         beob:[[ri(5,20),"Schnell im Umschalten, sucht mutig das Eins-gegen-Eins."],[ri(28,60),"Gute Ballkontrolle, stellt den Körper früh richtig."]].slice(0,k%2?1:2).map((b,q)=>({id:"b"+q+id,datum:addD(TODAY,-b[0]),anlass:"Spielbeobachtung",bew:ri(6,9),notiz:b[1]})),
         kontakt:inP&&(st>=1||st<0)?[{id:"c"+id,datum:addD(TODAY,-ri(3,25)),kanal:"Telefon",mit:"Eltern",text:"Freundliches Gespräch, Interesse ist da."}]:[],
-        probe:inP&&st>=2?[{id:"t"+id,datum:addD(TODAY,st===2?ri(3,12):-ri(2,18)),rueck:st>2?"da":"",notiz:st>2?"Hat gut in die Gruppe gepasst.":""}]:[],
+        probe:inP&&st>=2?[{id:"t"+id,datum:st===2?TRN(ri(3,12)):addD(TODAY,-ri(2,18)),rueck:st>2?"da":"",notiz:st>2?"Hat gut in die Gruppe gepasst.":""}]:[],
         plans:inP?{[plid]:{phase:ph,prio:pick(["a","b","c"]),rolle:"",kontakt:st!==0,wk:{zu:"zu",en:"sw",pa:"wa",ab:"ab"}[ph]||"un",wunsch:"",next:NX?{text:NX[1],datum:addD(TODAY,ri(-1,14)),wer:pick(["Max Mustermann","Erika Beispiel"])}:{}}}:{}})}});
+   /* Probetraining: ein Gast beim nächsten Training, vom Jugendleiter eingeladen (steht beim Trainer unter „Zu erledigen“) */
+   {const g=[...store.entries()].find(([k,x])=>k.indexOf(tid+"__kperson/kq_x")===0&&x.plans[plid]&&/^(pe|ka|be)$/.test(x.plans[plid].phase)&&!x.pos.Torwart);if(g&&TRD[0]){g[1].plans[plid].phase="pe";g[1].probe=[{id:"tgast",datum:TRD[0],rueck:"zu",notiz:"",von:"demo"}];put(g[0],g[1])}}
    /* Kader glaubwürdig halten: zugesagt und wahrscheinlich zusammen knapp am Ziel, meist fehlen noch ein bis drei Spieler */
    {const P=[...store.entries()].filter(([k,x])=>k.indexOf(tid+"__kperson/")===0&&x.plans[plid]),zaehlt=(x)=>/^(zu|sw|wa)$/.test(x.plans[plid].wk),tor=(x)=>!!x.pos.Torwart;
     [[(x)=>!tor(x),plan.ziel.f+[-2,1,-1,0,-3,-1][ti%6]],[tor,TWn]].forEach(([f,max])=>{let zu=P.filter(([,x])=>f(x)&&zaehlt(x)).length-max;

@@ -3,6 +3,7 @@
    passenden Geräte aus „push“ und löscht sie danach. Abgemeldete Geräte werden entfernt.
    Das Protokoll bei GitHub ist öffentlich: Es enthält nur Zahlen, keine Adressen oder Namen. */
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import { pathToFileURL } from "node:url";
 
 const HELFER = "benachrichtigungen@vereinsloesung-hub.firebaseapp.com";
@@ -36,6 +37,7 @@ const TRAINER = ["fb", "aantw", "skom", "kanfr", "todo"];   /* todo = fälliges 
 /* Wer bekommt den Eintrag? s = Anmeldung eines Geräts (ro: s Spieler, e Elternteil, t Trainer, leer = noch nicht gewählt). Nur Geräte derselben Mannschaft (tid). */
 export function passt(q, s) {
   if (!q.tid || q.tid !== s.tid) return false;
+  if (q.fuer === "p" && q.r && s.id && q.r === createHash("sha256").update(String(s.id).split("_").pop()).digest("hex").slice(0, 16)) return false;   /* Probetraining: nicht an das Gerät, auf dem eingetragen wurde */
   if (typeof s.x === "string" && s.x.split(",").includes(GRP[q.art] || q.art)) return false;
   if (TRAINER.includes(q.art)) return s.ro === "t";
   if (q.art === "termin") return s.ro !== "t";
@@ -54,7 +56,7 @@ export function nachricht(q, id) {
   const x = TX[q.art];
   const et = q.art === "antwort" && typeof q.tx === "string";   /* Stufenwunsch abgelehnt ohne eigenen Text: nur „Du bleibst bei …“ (sonst hat „antwort“ nie tx; kein neues Feld, damit die Regeln bleiben) */
   const b = (q.art === "frist" || q.art === "afrist" || q.art === "dienst" || q.art === "spielv" || q.art === "todo" || q.art === "zusage" || et) && typeof q.tx === "string" && q.tx.length < 200 ? q.tx : x.b;
-  const viele = q.n > 1, t = q.art === "todo" && q.fuer === "v" ? "Nachricht vom Verein" : et ? "Eigentraining" : q.art === "hinweis" && q.a ? "Neue Aufgabe für dich"
+  const viele = q.n > 1, t = q.art === "todo" && q.fuer === "v" ? "Nachricht vom Verein" : q.art === "todo" && q.fuer === "p" ? "Probetraining" : et ? "Eigentraining" : q.art === "hinweis" && q.a ? "Neue Aufgabe für dich"
     : q.art === "dienst" ? (q.fuer === "e" ? (viele ? "Dienste für dein Kind diese Woche" : "Dienst für dein Kind diese Woche") : (viele ? "Deine Dienste diese Woche" : x.t)) : x.t;   /* Aufgabe (mit oder ohne Abhaken) statt Hinweis */
   /* Trainer: gleich in der richtigen Mannschaft; Antippen öffnet direkt die Aufgabe bzw. den Clip im Eingang (h), Nachrichten den Reiter Nachrichten */
   const h = typeof q.h === "string" && /^[\w-]{1,40}$/.test(q.h) ? q.h : "";

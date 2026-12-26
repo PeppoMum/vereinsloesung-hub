@@ -1119,7 +1119,7 @@ const pushApi={
 /* Wofür dieses Gerät Bescheid bekommt: abgewählte Arten stehen im Feld x der Anmeldung (durch Komma getrennt, siehe push/senden.mjs).
    Spieler/Eltern sehen nur, was der Trainer für die Mannschaft eingeschaltet hat (pz im Link), Clips nur Spieler und nur mit Videos. */
 const PW={hinweis:"Neue Hinweise und Aufgaben",termin:"Abgesagte oder verlegte Termine",afrist:"Erinnerung an Aufgaben",dienst:"Erinnerung an Dienste (montags)",etplan:"Neue Eigentrainingspläne",clip:"Neue Clips",spielv:"Neue Spielvideos",frist:"Erinnerung an Clips",antwort:"Antworten vom Trainer",zusage:"Erinnerung an fehlende Zusagen",
-  fb:"Nachrichten von Spielern und Eltern",aantw:"Antworten auf Aufgaben",skom:"Clip-Kommentare von Spielern",kanfr:"Neue Konto-Anfragen",todo:"Fällige To-Dos (fällig am)"};
+  fb:"Nachrichten von Spielern und Eltern",aantw:"Antworten auf Aufgaben",skom:"Clip-Kommentare von Spielern",kanfr:"Neue Konto-Anfragen",todo:"Fällige To-Dos (fällig am) und Probetraining"};
 const pwAus=()=>(pls.get("u13pushw")||"").split(",").filter((k)=>k in PW);
 function pwHtml(c){const A=pwAus(),vid=c.ro==="t"?!!(window.__vid&&window.__vid.on&&window.__vid.on()):!!c.v,
     L=(c.ro==="t"?["fb","aantw","skom","kanfr","todo"]:String(c.pz!=null?c.pz:"hinweis,notiz,clip,frist,antwort").split(",")).filter((k)=>k in PW&&!((k==="clip"||k==="spielv"||k==="frist"||k==="skom")&&!vid)&&!(c.ro==="e"&&(k==="clip"||k==="spielv"||k==="frist"||k==="etplan")));
@@ -1261,4 +1261,4 @@ if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.pro
   setInterval(tick,250);
   document.addEventListener("click",()=>{setTimeout(tick,60)},true);
 })();
-/*v:b88904d617a9*/
+/*v:e9d8c1961102*/
