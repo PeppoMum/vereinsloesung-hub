@@ -1063,7 +1063,7 @@ if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.pro
       const s=getComputedStyle(e);if(s.position!=="fixed"||s.display==="none"||s.visibility==="hidden")return false;const r=e.getBoundingClientRect();if(!(r.width>=W.innerWidth*0.9&&r.height>=W.innerHeight*0.85))return false;return!(e.querySelector&&e.querySelector("#li,#u13so"))})};
   const open=()=>sheets().length>0||ovs().length>0;
   const key=()=>{const vt=document.querySelector("#vtab button.on[data-v]");if(vt&&vis(vt.parentElement))return "l:"+vt.dataset.v;
-    const V=W.__V;if(V&&V.cur)return "v:"+V.cur;
+    const V=W.__V;if(V&&V.cur)return "v:"+V.cur+(V.vk?":"+V.vk:"");
     const b=document.querySelector("body > .app > nav button[data-s].on")||document.querySelector("nav button[data-s].on");return b?"s:"+b.dataset.s:""};
   const go=(k)=>{const t=k.slice(0,1),v=k.slice(2),V=W.__V;
     if(t==="l"){const b=document.querySelector('#vtab button[data-v="'+v+'"]');if(b)b.click();return}
@@ -1090,4 +1090,4 @@ if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.pro
   setInterval(tick,250);
   document.addEventListener("click",()=>{setTimeout(tick,60)},true);
 })();
-/*v:793042205df4*/
+/*v:7bcdee789e17*/
