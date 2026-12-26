@@ -23,6 +23,7 @@ const ROLLEN={
   "trainer":{n:"Trainer (D1, Stufe Voll)",art:"trainer",teams:["d1"]},
   "trainer-standard":{n:"Trainer (D2, Stufe Standard)",art:"trainer",teams:["d2"]},
   "trainer-basis":{n:"Trainer (E2, Stufe Basis)",art:"trainer",teams:["e2"]},
+  "trainer-spielefeste":{n:"Trainer (F1, Spielefeste)",art:"trainer",teams:["f1"]},
   "cotrainer":{n:"Co-Trainer (D1)",art:"cotrainer",teams:["d1"]},
   "torwarttrainer":{n:"Torwarttrainer (alle)",art:"torwart",teams:"*"},
   "athletiktrainer":{n:"Athletiktrainer (alle)",art:"athletik",teams:"*"},
@@ -183,6 +184,8 @@ TEAMS.forEach(([tid,name],ti)=>{
   const fleiss={};ids.forEach((id,j)=>{fleiss[id]=j%6===5?.7+R()*.08:.85+R()*.12});
   const alt=[];for(let d=addD(TODAY,-84);d<TODAY;d=addD(d,1))if(einheit(tid,d))alt.push(d);
   let da=0,moegl=0;
+  /* Spielefest: alle Kinder spielen gleich lang */
+  const festZeit=(sp)=>{const L=Object.values(sp).filter((x)=>x.status==="k");L.forEach((x)=>{x.minuten=Math.min(42,Math.round(2*3*42/L.length))});return sp};
   alt.forEach((d,i)=>{const sp={},k=i-(alt.length-5),id=k>=0?"t"+k:"ta"+i;ids.forEach((p)=>{const r=R();sp[p]=r<fleiss[p]?"x":r<fleiss[p]+(1-fleiss[p])*.55?"e":r<fleiss[p]+(1-fleiss[p])*.7?"u":"v";if(sp[p]!=="v"){moegl++;if(sp[p]==="x")da++}});put(tid+"__trainings/"+id,{id,datum:d,spieler:sp})});
   /* Spiele: jede Woche eins, D- und C-Jugend regelmäßig Samstag und Sonntag, G-Jugend alle zwei Wochen */
   const gl=[],SA=addD(TODAY,(13-dow(TODAY))%7),tage=[];let gmin=0,gzahl=0,TP=addD(TODAY,-15);while(dow(TP)!==6)TP=addD(TP,-1);
@@ -191,7 +194,7 @@ TEAMS.forEach(([tid,name],ti)=>{
   tage.forEach(([d,aus],i)=>{const past=d<TODAY,sp={};
     ids.forEach((id)=>{const r=R(),z=Math.round(dau*(.5+R()*.5));if(past)sp[id]=r<.86?{status:"k",minuten:z}:{status:"t",minuten:0};if(past&&r<.86){gmin+=z;gzahl++}});
     const to=past&&!klein?pick([1,1,2,2,3,3,4,5]):null,gg=past&&!klein?pick([[0,0,1,1,2,2,3],[0,1,1,2,2,3,3],[1,1,2,2,3,3,4]][ti%3]):null;if(past&&!klein)gl.push([d,to,gg]);   /* F- und G-Jugend: Spiele ohne Wertung, keine Ergebnisse */
-    put(tid+"__games/g"+(i+1),{id:"g"+(i+1),nr:i+1,datum:d,art:klein?"Turnier":"Meisterschaft",dauer:dau,form,gewichtet:true,spielerzahl:nF,gegner:pick(CL),ha:aus?"A":"H",tore:to,gt:gg,wertung:true,spieler:sp})});
+    put(tid+"__games/g"+(i+1),{id:"g"+(i+1),nr:i+1,datum:d,art:klein?"Spielefest":"Meisterschaft",dauer:klein?42:dau,form,gewichtet:!klein,spielerzahl:nF,gegner:pick(CL),ha:klein?"":aus?"A":"H",tore:to,gt:gg,wertung:!klein,spieler:klein?festZeit(sp):sp,...(klein?{fest:{f:2,k:3,r:7,m:6,tw:/^g/.test(tid)?"ohne":"wechselt",mz:past,te:1,tz:{},sp:[]}}:{})})});
   /* Termine für die nächsten elf Wochen, damit die Demo zu jeder Jahreszeit gefüllt ist (Auswertungen zählen trotzdem nur bis heute) */
   {const END=addD(TODAY,77);let n=0;
    for(let d=TODAY;d<=END;d=addD(d,1)){const u=einheit(tid,d);if(!u)continue;
@@ -296,11 +299,11 @@ TEAMS.forEach(([tid,name],ti)=>{
     idx.verein={ok:true,fehler:null,abgeholt:idx.stand,nSpiele:vs.length}}
   put("fussball/_index",idx);
   /* Nutzungsstufen (Demo): D1 voll wie bisher, D2 und E1 Standard, E2 Basis */
-  [["d2","standard"],["e1","standard"],["e2","basis"]].forEach(([tid,st])=>{const c=store.get(tid+"__config/main");if(c){c.stufe=st;put(tid+"__config/main",c)}const v=store.get(tid+"__vstat/main");if(v){v.st=st;put(tid+"__vstat/main",v)}});
+  [["d2","standard"],["e1","standard"],["e2","basis"],["f1","standard"],["f2","standard"],["g1","standard"],["g2","standard"]].forEach(([tid,st])=>{const c=store.get(tid+"__config/main");if(c){c.stufe=st;put(tid+"__config/main",c)}const v=store.get(tid+"__vstat/main");if(v){v.st=st;put(tid+"__vstat/main",v)}});
 
   /* Kennzahlen: nächste Spiele (mit Ort) für Übersicht und Wochenende */
   TEAMS.forEach(([tid])=>{const vs=store.get(tid+"__vstat/main");if(!vs)return;
-    vs.naechste=gamesOf(tid).filter((g)=>g.datum>=TODAY).slice(0,8).map((g)=>({d:g.datum,z:anstoss(tid),g:g.gegner,h:g.ha,o:"Sportanlage Musterstadt",a:"Meisterschaft"}));if(tid==="a1"||tid==="d1"){const g0=vs.naechste.find((g)=>g.h==="H");if(g0)g0.p=tid==="a1"?"Kunstrasen":"Naturrasen"}put(tid+"__vstat/main",vs)});
+    vs.naechste=gamesOf(tid).filter((g)=>g.datum>=TODAY).slice(0,8).map((g)=>({d:g.datum,z:anstoss(tid),g:g.gegner,h:g.ha,o:"Sportanlage Musterstadt",a:g.art}));if(tid==="a1"||tid==="d1"){const g0=vs.naechste.find((g)=>g.h==="H");if(g0)g0.p=tid==="a1"?"Kunstrasen":"Naturrasen"}put(tid+"__vstat/main",vs)});
 }
 
 
@@ -340,6 +343,9 @@ put("plaene/platz",{plaetze:PL,kabinen:["0","1","2","3","4"],extern:[{id:"x1",na
     const up=new Date().toISOString();
     put("pfrei/f~"+e1.id+"~"+d,{slot:e1.id,datum:d,tid:"e1",platz:"p1",teil:e1.teil.slice(),von:e1.von,bis:e1.bis,up,by:"Lena Muster"});
     put("pnahme/"+d+"~"+e1.id+"~"+e1.teil[0],{datum:d,tid:"d1",platz:"p1",v:e1.teil[0],von:e1.von,bis:e1.bis,art:"Zusätzlich",qs:e1.id,up,by:"Jonas Probe"})}}
+/* Wer hat was geändert */
+[["anna.test@beispiel.test","Training abgesagt: Hauptplatz",.6,"f2"],[EMAIL,"Einladungslink erstellt",3.2,""],["holger.modell@beispiel.test","Trainingszeit geändert",20,"c1"],["ina.demo@beispiel.test","Nachricht an alle Mannschaften geschickt",27,""],[EMAIL,"Rolle geändert: Scout",91,""],["ina.demo@beispiel.test","Kabinen für Samstag verteilt",94,""]]
+  .forEach(([von,was,h,tid],i)=>put("protokoll/demop"+i,{at:new Date(Date.now()-h*36e5).toISOString(),von,was,tid}));
 /* To-Dos und ein Anliegen */
 put("todos/demo1",{text:"Trikotsatz für die Saison bestellen",von:EMAIL,vname:"Demo-Person",fuer:EMAIL,fname:"",bis:addD(TODAY,5),done:false,at:new Date().toISOString()});
 put("todos/demo3",{text:"Rückmeldung an den Platzwart",von:EMAIL,vname:"Demo-Person",fuer:"",fname:"",bis:TODAY,done:false,at:new Date().toISOString()});
