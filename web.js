@@ -76,7 +76,7 @@ if(isViewerHash&&TRAINER)document.addEventListener("DOMContentLoaded",()=>{if(do
   d.querySelector("button").onclick=()=>{location.replace(location.pathname)};document.body.insertAdjacentElement("afterbegin",d)});
 if(VS)document.addEventListener("DOMContentLoaded",()=>{const st=document.createElement("style");st.textContent="#u13vinst,#u13push,#u13tback{display:none!important}";document.head.appendChild(st);
   if(window.top===window){const d=document.createElement("div");d.style.cssText="padding:8px 14px;background:var(--ys,#fff7e0);color:var(--tx,#111);font-size:14px;text-align:center";d.textContent="Vorschau für Trainer · Eingaben werden nicht gespeichert";document.body.insertAdjacentElement("afterbegin",d)}});
-{const mf=VS?"":isViewerHash?(IOS?"":"manifest-link.webmanifest"):"manifest.webmanifest";   /* App-Datei steht deshalb nicht fest in index.html */
+{const mf=VS||IOS&&(EINKEY||SPKEY||MTKEY)?"":isViewerHash?(IOS?"":"manifest-link.webmanifest"):"manifest.webmanifest";   /* App-Datei steht deshalb nicht fest in index.html */
   if(mf){const l=document.createElement("link");l.rel="manifest";l.href=mf;document.head.appendChild(l)}}
 const cfgOk=()=>!!(CFG.apiKey&&CFG.projectId&&CFG.authDomain&&!/DEIN|EINTRAGEN|XXXX/i.test(CFG.apiKey+CFG.projectId));
 const E=(s)=>String(s==null?"":s).replace(/[&<>"]/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -187,68 +187,180 @@ async function signOutClean(){try{await auth.signOut()}catch(e){}await wipeLocal
 let sdkP=null;const sdkLaden=()=>sdkP||(sdkP=Promise.all(["firebase-app-compat.js","firebase-auth-compat.js","firebase-firestore-compat.js"].map((f)=>loadScript(SDK+f))));
 if(!window.__DEMO&&cfgOk()&&!isViewerHash&&!isScout)sdkLaden().catch(()=>{});
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");s.src=src;s.async=false;s.onload=res;s.onerror=()=>rej(new Error("Konnte "+src+" nicht laden"));document.head.appendChild(s)})}
-const CSS='#u13login{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;background:var(--bg,#f4f5f7);color:var(--tx,#1c1f24);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:auto}'
-+'#u13login .lc{width:100%;max-width:400px;background:var(--card,#fff);border:1px solid var(--ln,#e5e7eb);border-radius:16px;padding:22px 20px;box-shadow:0 8px 30px rgba(0,0,0,.08)}'
-+'#u13login h1{font-size:20px;margin:0 0 2px}#u13login .sb{display:block;height:auto;max-height:none;overflow:visible;border-radius:0;background:none;border:0;padding:0;color:var(--mu,#6b7280);font-size:13px;line-height:1.45;margin:0 0 16px}'
-+'#u13login input{width:100%;box-sizing:border-box;margin:0 0 10px;padding:10px 12px;font:inherit;color:var(--tx,#1c1f24);background:var(--card,#fff);border:1px solid var(--ln,#d0d5dd);border-radius:10px}'
-+'#u13login button{width:100%;box-sizing:border-box;padding:10px 12px;margin:0 0 8px;font:inherit;font-weight:600;border-radius:10px;border:1px solid var(--ln,#d0d5dd);background:var(--card,#fff);color:var(--tx,#1c1f24);cursor:pointer}'
-+'#u13login button.pr{background:var(--ac,#2563eb);border-color:var(--ac,#2563eb);color:#fff}#u13login button:disabled{opacity:.55;cursor:default}'
-+'#u13login .ln{background:none;border:0;color:var(--ac,#2563eb);font-weight:500;padding:4px 0;margin:0;width:auto;display:inline-block}'
-+'#u13login .ms{min-height:20px;font-size:13px;margin:4px 0 10px}#u13login .ms.er{color:var(--r,#d64545)}#u13login .ms.ok{color:var(--g,#22a06b)}'
-+'#u13login .or{display:flex;align-items:center;gap:10px;color:var(--mu,#6b7280);font-size:12px;margin:10px 0}#u13login .or:before,#u13login .or:after{content:"";flex:1;border-top:1px solid var(--ln,#e5e7eb)}'
-+'#u13login .ivc{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:15px;cursor:pointer}#u13login .ivc input{width:auto;margin:0;flex:none}#u13login .ivh{font-weight:600;margin:12px 0 4px}'
+/* ===== Anmeldefenster (beide Apps) =====
+   build_web.py setzt diese Datei in web.js an der Stelle ANMELDEN ein. Hier liegen das Aussehen (Spielfeld in den App-Farben) und alle Wege:
+   Start (zwei Knöpfe) → mit Google | mit E-Mail (Anmelden, neues Passwort) | Konto anlegen (Passwort zweimal).
+   overlay() benutzen auch die Hinweise danach (Bestätigen, Nicht freigegeben, „Wer bist du?“ …). */
+const anD="--e:#FF7373;--fl:#30343c;--rd:#2C2F36";
+const CSS='#u13login{position:fixed;inset:0;z-index:9999;overflow:auto;overscroll-behavior:contain;background:var(--bg,#F2F5FA);color:var(--tx,#000);font:400 16px/1.45 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;--e:#D61F1F;--fl:#CBD5E5;--rd:#C9D1DE;--p:var(--ac,#004AAD);--k:var(--bt,var(--ac,#004AAD));--f:var(--card,#fff);--m:var(--mu,#596273);--l:var(--ln,#DDE3EE)}'
++'@media(prefers-color-scheme:dark){html:not([data-theme="light"]) #u13login{'+anD+'}}html[data-theme="dark"] #u13login{'+anD+'}'
++'#u13login *{box-sizing:border-box}#u13login [hidden]{display:none!important}'
++'#u13login .lc{position:relative;display:flex;flex-direction:column;width:100%;max-width:390px;min-height:100%;margin:0 auto;padding:calc(24px + env(safe-area-inset-top,0px)) 24px calc(24px + env(safe-area-inset-bottom,0px))}'
++'#u13login h1{font-size:30px;font-weight:800;line-height:1.1;letter-spacing:-.03em;margin:0;color:inherit;overflow-wrap:anywhere}'
++'#u13login .lgz{display:block;width:var(--w,52px);height:var(--w,52px);flex:none;border-radius:50%}'
++'#u13login .mk{display:flex;align-items:center;gap:14px;margin:0 0 24px}#u13login .mk h1{flex:1;min-width:0}'
+/* Knöpfe und Felder */
++'#u13login button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:54px;margin:0 0 12px;padding:8px 16px;font:inherit;font-size:17px;font-weight:600;line-height:1.25;border-radius:16px;border:0;box-shadow:inset 0 0 0 1px var(--l);background:var(--f);color:inherit;cursor:pointer}'
++'#u13login button.pr{background:var(--p);color:#fff;box-shadow:none}#u13login button:disabled,#u13login button.aus{opacity:.45;cursor:default}'
++'#u13login button.ln{display:inline-flex;width:auto;min-height:44px;margin:0;padding:0 2px;background:none;box-shadow:none;color:var(--k);font-size:16px}#u13login button.li{width:100%}'
++'#u13login :is(button,input):focus-visible{outline:2px solid var(--p);outline-offset:2px}'
++'#u13login input{width:100%;min-height:54px;margin:0 0 12px;padding:10px 16px;font:inherit;font-size:17px;color:inherit;background:var(--f);border:0;border-radius:16px;box-shadow:inset 0 0 0 1px var(--l)}'
++'#u13login .sb{display:block;height:auto;max-height:none;overflow:visible;border-radius:0;background:none;border:0;padding:0;color:var(--m);font-size:15px;line-height:1.45;margin:0 0 16px}'   /* .sb ist in der App ein Balken (feste Höhe), hier normaler Text */
++'#u13login .ms{min-height:22px;font-size:15px;font-weight:500;margin:4px 2px 10px}#u13login.an .ms:empty{min-height:0;margin:0}#u13login .ms.er{color:var(--e)}#u13login .ms.ok{color:var(--g,#22A06B)}'
+/* Anmelden: Felder mit Beschriftung im Feld */
++'#u13login .an-kz{display:flex;margin:0 0 12px -14px}#u13login .an-kz button{width:48px;min-height:48px;margin:0;padding:0;background:none;box-shadow:none}'
++'#u13login .fe{position:relative;margin:0 0 12px}#u13login .fe label{position:absolute;left:16px;top:9px;font-size:13px;line-height:1.4;color:var(--m);pointer-events:none}'
++'#u13login .fe input{height:60px;margin:0;padding:24px 16px 6px;font-weight:500}#u13login .fe.au input{padding-right:56px}#u13login .fe input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--p)}#u13login .fe.er input{box-shadow:inset 0 0 0 2px var(--e)}'
++'#u13login .fx{margin:7px 2px 0;color:var(--e);font-size:15px;font-weight:500}#u13login .fx:empty{display:none}#u13login #lf.im{margin:-6px 0 6px 2px;padding:0}'
++'#u13login button.auge{position:absolute;right:4px;top:6px;width:48px;min-height:48px;margin:0;padding:0;background:none;box-shadow:none;color:var(--m)}#u13login .hak{position:absolute;right:17px;top:18px;color:#22A06B}'
++'#u13login .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;margin:0 2px 14px;font-size:16px;font-weight:500;cursor:pointer}'
++'#u13login .sw input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:50px;height:30px;min-height:0;margin:0;padding:0;border-radius:15px;background:#8A93A3;box-shadow:none;cursor:pointer;transition:background .15s}#u13login .sw input:after{content:"";position:absolute;left:2px;top:2px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .15s}#u13login .sw input:checked{background:var(--p)}#u13login .sw input:checked:after{transform:translateX(20px)}@media(prefers-reduced-motion:reduce){#u13login .sw input,#u13login .sw input:after{transition:none}}'
+/* Start: Zeichen im Anstoßkreis, unten die Knöpfe */
++'#u13login.start .lc{max-width:none;overflow:hidden;align-items:center}#u13login.start .kf{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(56px,20vh,172px) 0 32px;text-align:center}'
++'#u13login.start .lz{position:relative;--w:132px;display:grid;place-items:center}#u13login.start .lz:before{content:"";position:absolute;width:236px;height:236px;border-radius:50%;border:2px solid var(--fl);background:var(--bg,#F2F5FA);z-index:1}#u13login.start .lgz,#u13login.start h1,#u13login.start .un{position:relative;z-index:2}'
++'#u13login.start h1{font-size:32px;margin:76px 0 0}#u13login.start .un{width:100%;max-width:342px}'
++'#u13login .lz .tb{display:none}'
++'#u13login .feld,#u13login .feldq{display:none;color:var(--fl);pointer-events:none}#u13login.start .lz .feld{display:block;position:absolute;left:50%;top:50%;height:max(118vh,160vw);width:auto;max-width:none;transform:translate(-50%,-50%)}'
++'#u13login .un button:not(.ln){justify-content:flex-start;gap:14px;padding:8px 14px 8px 20px}#u13login .un .tl{flex:1;text-align:left}#u13login .un svg{flex:none}#u13login button.go{background:#fff;color:#1f1f1f;box-shadow:inset 0 0 0 1px var(--rd)}'
++'#u13login .chz{font-size:14px;font-weight:600;line-height:30px;padding:0 12px;border-radius:15px;background:#E6EEFA;color:#004AAD}#u13login .pr .chz{background:#ffffff2e;color:#fff}'
++'@media(max-width:699px) and (max-height:640px){#u13login.start .lz{--w:96px}#u13login.start .lz:before{width:170px;height:170px}#u13login.start .kf{padding:44px 0 20px}#u13login.start h1{font-size:28px;margin-top:50px}}'
+/* Tablet und Computer: alles in der Mitte, dahinter das Spielfeld mit großem Anstoßkreis */
++'@media(min-width:700px){#u13login .lc,#u13login.start .lc{max-width:400px;justify-content:center;padding-left:0;padding-right:0;overflow:visible}#u13login.start .kf{flex:none;padding:0 0 34px}#u13login.start .lz{--w:124px}#u13login.start .lz:before,#u13login.start .lz .feld{display:none}#u13login.start h1{margin-top:22px}#u13login.start .un{max-width:none}'
++'#u13login:not(.an) .lc{min-height:0;max-width:460px;margin:max(24px,8vh) auto;padding:32px;background:var(--f);border-radius:28px;box-shadow:inset 0 0 0 1px var(--l)}#u13login:not(.an) :is(input,button:not(.pr,.ln)){background:var(--bg,#F2F5FA)}}'
++'@media(min-width:700px) and (min-height:760px){#u13login.an{background-image:radial-gradient(circle at 50% 50%,var(--bg,#F2F5FA) 348px,var(--fl) 349px,var(--fl) 350px,transparent 351px)}#u13login.an>.feldq{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:0}#u13login.an>.kreis{position:fixed;left:50%;top:50%;width:700px;height:700px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--fl);background:var(--bg,#F2F5FA)}#u13login.an .lc{z-index:1}}'
++'@media(min-width:700px) and (min-height:760px) and (orientation:portrait){#u13login.an>.feldq{display:none}#u13login.an>.feld{display:block;position:fixed;inset:0;width:100%;height:100%}}'
++'#u13login .ivc{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:16px;cursor:pointer}#u13login .ivc input,#u13login input[type=checkbox]:not([id=lsh],[data-r],[data-t],[data-alle],#ivs){width:20px;height:20px;min-height:0;margin:0;flex:none;box-shadow:none}'
++'#u13login .iv0{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0 0 2px}#u13login .ivh{font-weight:600;margin:18px 0 8px}#u13login label.ivh{display:block}#u13login .ivh small{font-weight:400;color:var(--m);font-size:13px}'
++'#u13login .ivk{display:flex;flex-wrap:wrap;gap:8px}#u13login .ivk label{position:relative;display:block;cursor:pointer}#u13login .ivk input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}'
++'#u13login .ivk span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border-radius:99px;background:var(--f);border:1px solid var(--l);font-weight:500}#u13login .ivk.t span{min-width:54px;padding:0 10px}#u13login .ivk input:checked+span{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}#u13login .ivk input:focus-visible+span{outline:2px solid var(--p);outline-offset:2px}'
++'#u13login .ivx{display:flex!important;margin:6px auto 0!important}'
+/* Postfach, Warten auf die Freigabe, „Zuerst die App“ */
++'#u13login.start.mi h1{font-size:28px}#u13login .et{margin:10px auto 0;max-width:310px;color:var(--m);font-size:17px;line-height:1.45;overflow-wrap:anywhere}#u13login.mi .un button{justify-content:center}'
++'#u13login .es{width:min(290px,100%);margin:20px auto 0;text-align:left}#u13login .es div{display:flex;align-items:center;gap:14px;min-height:44px;font-size:17px;font-weight:500;line-height:1.3}#u13login .es i{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;background:#22A06B;color:#fff}#u13login .es .j{font-weight:700}#u13login .es .j i{background:none;border:3px solid var(--l);border-top-color:var(--p);animation:anDreh 1.1s linear infinite}@keyframes anDreh{to{transform:rotate(1turn)}}@media(prefers-reduced-motion:reduce){#u13login .es .j i{animation:none}}'
++'#u13login.ap .lc{padding-top:calc(72px + env(safe-area-inset-top,0px))}#u13login.ap .mk{margin:0 0 6px}#u13login.ap .et{margin:0 0 14px;max-width:none}#u13login .aps div{display:flex;align-items:center;gap:16px;min-height:76px;padding:8px 0;font-size:17px;line-height:1.4}#u13login .aps div+div{border-top:1px solid var(--l)}#u13login .aps i{width:48px;height:48px;border-radius:14px;flex:none;display:grid;place-items:center;background:var(--f);color:var(--k);box-shadow:inset 0 0 0 1px var(--l)}#u13login.ap .un{margin-top:auto;padding-top:24px}#u13login.ap .un button{justify-content:center}'
++'@media(max-width:359px){#u13login .un button:not(.ln){font-size:16px;gap:10px;padding:8px 10px 8px 14px}}'
 +'#u13out{margin-left:10px;font:inherit;font-size:13px;padding:3px 9px;border-radius:8px;border:1px solid var(--ln,#e5e7eb);background:var(--card,#fff);color:var(--tx,#1c1f24);cursor:pointer;vertical-align:middle}';
-const ERR={"auth/invalid-credential":"E-Mail oder Passwort stimmt nicht.","auth/wrong-password":"E-Mail oder Passwort stimmt nicht.","auth/user-not-found":"E-Mail oder Passwort stimmt nicht.","auth/invalid-email":"Diese E-Mail-Adresse ist ungültig.","auth/email-already-in-use":"Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden.","auth/weak-password":"Das Passwort ist zu schwach (mindestens 10 Zeichen, am besten mehrere Wörter).","auth/too-many-requests":"Zu viele Versuche. Bitte kurz warten und erneut versuchen.","auth/network-request-failed":"Keine Verbindung zum Server.","auth/popup-closed-by-user":"Die Anmeldung wurde abgebrochen.","auth/cancelled-popup-request":"Die Anmeldung wurde abgebrochen.","auth/unauthorized-domain":"Diese Internetadresse ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).","auth/operation-not-allowed":"Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.","auth/missing-password":"Bitte ein Passwort eingeben.","auth/missing-email":"Bitte eine E-Mail-Adresse eingeben."};
+const ERR={"auth/invalid-credential":"E-Mail oder Passwort stimmt nicht.","auth/wrong-password":"E-Mail oder Passwort stimmt nicht.","auth/invalid-login-credentials":"E-Mail oder Passwort stimmt nicht.","auth/user-not-found":"E-Mail oder Passwort stimmt nicht.","auth/invalid-email":"Diese E-Mail-Adresse ist ungültig.","auth/email-already-in-use":"Zu dieser E-Mail gibt es schon ein Konto. Bitte anmelden.","auth/weak-password":"Das Passwort ist zu schwach (mindestens 10 Zeichen, am besten mehrere Wörter).","auth/too-many-requests":"Zu viele Versuche. Bitte kurz warten und erneut versuchen.","auth/network-request-failed":"Keine Verbindung zum Server.","auth/popup-closed-by-user":"Die Anmeldung wurde abgebrochen.","auth/cancelled-popup-request":"Die Anmeldung wurde abgebrochen.","auth/unauthorized-domain":"Diese Internetadresse ist in Firebase noch nicht freigegeben (Authentication → Einstellungen → Autorisierte Domains).","auth/operation-not-allowed":"Diese Anmeldeart ist in Firebase noch nicht eingeschaltet.","auth/missing-password":"Bitte das Passwort eintragen.","auth/missing-email":"Bitte die E-Mail-Adresse eintragen."};
 const errTxt=(e)=>ERR[e&&e.code]||("Das hat nicht geklappt"+(e&&(e.code||e.message)?" ("+(e.code||e.message)+")":"")+".");
+const anLogo='<img class="lgz" src="icon-512.png" alt="">',anName=nmWeb;
+if(cfgOk()&&!isViewerHash&&!isScout)new Image().src="icon-512.png";   /* Wappen schon laden, damit es mit der Anmeldeseite da ist */
+const anSvg=(p,g,w)=>'<svg viewBox="0 0 24 24" width="'+g+'" height="'+g+'" fill="none" stroke="currentColor" stroke-width="'+w+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const anG='<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.7 1.2 9.2 3.6l6.9-6.9C35.9 2.4 30.5 0 24 0 14.6 0 6.5 5.4 2.6 13.2l8 6.2C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M47 24.6c0-1.6-.2-3.1-.4-4.6H24v9h12.9c-.6 3-2.2 5.5-4.8 7.2l7.7 6C44.4 38 47 31.9 47 24.6z"/><path fill="#FBBC05" d="M10.5 28.6a14.5 14.5 0 0 1 0-9.2l-8-6.2a24 24 0 0 0 0 21.6l8-6.2z"/><path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.700-6c-2.200 1.500-4.900 2.300-8.200 2.300-6.300 0-11.600-4.200-13.500-9.900l-8 6.200C6.500 42.600 14.600 48 24 48z"/></svg>';
+const anFeld='<svg class="feld" viewBox="0 0 680 1050" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 20H660V1030H20zM20 525H660M138 20V185H542V20M248 20V75H432V20M267 185a92 92 0 0 0 146 0"/><path class="tb" d="M138 1030V865H542V1030M248 1030V975H432V1030M267 865a92 92 0 0 1 146 0"/></svg>';
+const anFeldq='<svg class="feldq" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M28 28H1412V872H28zM720 28V872M28 200H238V700H28M28 330H98V570H28M1412 200H1202V700H1412M1412 330H1342V570H1412M238 372a110 110 0 0 1 0 156M1202 372a110 110 0 0 0 0 156"/></svg>';
 let ov=null;
 const laedtWeg=()=>document.documentElement.classList.remove("laedt","lohne");   /* Anmeldung, Hinweis oder Konto-Ansicht statt der grauen Vorschau */
-function overlay(html){
+/* art: "" = Hinweis mit Kopf (Zeichen und Name), "an" = Anmeldeseite, "an start" = erste Seite */
+function overlay(html,art){
   laedtWeg();
   if(!document.getElementById("u13css")){const st=document.createElement("style");st.id="u13css";st.textContent=CSS;document.head.appendChild(st)}
   if(!ov){ov=document.createElement("div");ov.id="u13login";(document.body||document.documentElement).appendChild(ov)}
-  ov.innerHTML='<div class="lc"><h1>'+nmWeb()+' · Teamzentrale</h1><p class="sb">Für Trainer, Spieler und Eltern</p>'+html+"</div>";return ov;
+  ov.className=art||"";
+  ov.innerHTML=(art?anFeld+anFeldq+'<div class="kreis"></div>':"")+'<div class="lc">'+(art?"":'<div class="mk"><h1>'+anName()+'</h1>'+anLogo+'</div>')+html+"</div>";ov.scrollTop=0;return ov;
 }
 const hideOverlay=()=>{if(ov){ov.remove();ov=null}};
-function showSetup(){overlay('<div class="ms er" style="font-size:15px">Die Verbindung zu Firebase ist noch nicht eingerichtet.</div><p class="sb">Bitte die Datei <b>firebase-config.js</b> mit den Werten aus dem Firebase-Projekt ausfüllen (siehe Anleitung) und die Dateien erneut hochladen.</p>')}
+function showSetup(){overlay('<div class="ms er">Die Verbindung zu Firebase ist noch nicht eingerichtet.</div><p class="sb">Bitte die Datei <b>firebase-config.js</b> mit den Werten aus dem Firebase-Projekt ausfüllen (siehe Anleitung) und die Dateien erneut hochladen.</p>')}
 function showDenied(email){
-  const o=overlay('<div class="ms er" style="font-size:15px">Dieses Konto ist nicht freigegeben.</div><p class="sb">Angemeldet als <b>'+E(email)+'</b>. Zugriff haben nur Personen, die der Besitzer unter Einstellungen → Mannschaft → „Zugang zur App“ freigegeben hat.</p><button id="u13so">Abmelden</button>');
+  const o=overlay('<div class="ms er">Dieses Konto ist nicht freigegeben.</div><p class="sb">Angemeldet als <b>'+E(email)+'</b>. Zugriff haben nur Personen, die der Besitzer unter Einstellungen → Mannschaft → „Zugang zur App“ freigegeben hat.</p><button id="u13so">Abmelden</button>');
   o.querySelector("#u13so").onclick=()=>signOutClean();
 }
+const anHk=anSvg('<path d="m5 12.500 4.500 4.500L19 7.500"/>',16,3.2);
+/* Mit Einladung hier (Verein, Spieler oder Mannschaft): Die meisten brauchen zuerst ein Konto */
+const anEinl=()=>!!(einKey()||kKey("vsp",SPKEY)||kKey("vmt",MTKEY));
+/* Seite mit dem Wappen im Anstoßkreis, darunter Überschrift und Text, unten die Knöpfe */
+const anMitte=(t,html,un)=>overlay('<div class="kf"><div class="lz">'+anFeld+anLogo+'</div><h1>'+t+'</h1>'+html+'</div><div class="un">'+un+'</div>',"an start mi");
+/* Zuerst die App (Handy, Einladungslink, noch nicht angemeldet): Das iPhone übernimmt die Anmeldung aus dem Browser nicht in die App */
+const anApp=()=>/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&anEinl()&&!STANDALONE()&&!anInApp()&&!anGeteilt()&&anLs("vappx")!=="1"&&!anLs("u13letzt");
+function showApp(){return new Promise((res)=>{
+  const z=(p,t)=>'<div><i>'+anSvg(p,26,1.8)+'</i><span>'+t+'</span></div>',P={teil:'<path d="M12 14.500V3.500M8 7l4-3.500L16 7M7 11H5.500v9.500h13V11H17"/>',plus:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>',haus:'<path d="M4 11.500 12 4.500l8 7M6 10v9.500h12V10"/>',mehr:'<path d="M12 5.500v.01M12 12v.01M12 18.500v.01" stroke-width="3"/>'},auf=z(P.haus,"Die App vom Startbildschirm öffnen und dort anmelden");
+  const o=overlay('<div class="mk"><h1>Zuerst die App</h1>'+anLogo+'</div><p class="et">Dann meldest du dich nur einmal an.</p><div class="aps"></div><div class="un"><button type="button" class="pr" id="apin" hidden>App installieren</button><button type="button" class="ln li" id="apw">Im Browser weitermachen</button></div>',"an ap"),b=o.querySelector("#apin");
+  const mal=()=>{b.hidden=!instEv;o.querySelector(".aps").innerHTML=(IOS?z(P.teil,"Auf <b>Teilen</b> tippen, bei neueren iPhones vorher unten auf <b>•••</b>")+z(P.plus,"<b>Zum Home-Bildschirm</b> wählen, dann <b>Hinzufügen</b>")
+    :instEv?z(P.plus,"Unten auf <b>App installieren</b> tippen und bestätigen"):z(P.mehr,"Oben rechts auf <b>⋮</b> tippen")+z(P.plus,"<b>App installieren</b> oder <b>Zum Startbildschirm hinzufügen</b> wählen"))+auf};
+  mal();window.addEventListener("u13inst",mal);
+  b.onclick=async()=>{const ev=instEv;if(!ev)return;try{await ev.prompt();const w=await ev.userChoice;if(w&&w.outcome==="accepted"){b.hidden=true;o.querySelector(".aps").innerHTML=auf}else{instEv=null;mal()}}catch(e){instEv=null;mal()}};
+  o.querySelector("#apw").onclick=()=>{anLs("vappx","1");anLs("u13appw",Date.now()+".1");window.removeEventListener("u13inst",mal);res()}})}
+/* Warten auf die Freigabe. L: was schon erledigt ist, wer: wer noch freigibt, kn: [Text, Aktion] */
+function showWarten(name,L,wer,kn){const vn=String(name||"").trim().split(/\s+/)[0];
+  const o=anMitte("Gleich geht’s los"+(vn?", "+E(vn):""),'<div class="es" role="status">'+L.map((t)=>'<div><i>'+anHk+'</i><span>'+E(t)+'</span></div>').join("")+'<div class="j"><i></i><span>'+E(wer)+' gibt frei</span></div></div>','<button type="button" class="ln li" id="warb">'+kn[0]+'</button>');
+  o.querySelector("#warb").onclick=kn[1];return o}
 function showVerify(user){
+  /* Sieht selbst nach (alle 4 Sekunden und beim Zurückkehren), ob der Link in der E-Mail angetippt wurde */
   return new Promise((res)=>{
-    const o=overlay('<p>Bitte die E-Mail-Adresse <b>'+E(user.email)+'</b> bestätigen. Wir haben dir dazu eine Nachricht geschickt (auch im Spam-Ordner nachsehen).</p><div class="ms" id="vm"></div><button class="pr" id="vok">Ich habe bestätigt</button><button id="vre">Nachricht noch einmal senden</button><button class="ln" id="vso">Abmelden</button>'),m=o.querySelector("#vm");
-    o.querySelector("#vok").onclick=async()=>{try{await user.reload();if(auth.currentUser&&auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);res()}else{m.className="ms er";m.textContent="Noch nicht bestätigt. Bitte zuerst auf den Link in der E-Mail klicken."}}catch(e){m.className="ms er";m.textContent=errTxt(e)}};
-    o.querySelector("#vre").onclick=async()=>{try{await user.sendEmailVerification();m.className="ms ok";m.textContent="Gesendet."}catch(e){m.className="ms er";m.textContent=errTxt(e)}};
-    o.querySelector("#vso").onclick=()=>signOutClean();
+    const o=anMitte("Schau in dein Postfach",'<p class="et">Tippe in der E-Mail an <b>'+E(user.email)+'</b> auf den Link. Hier geht es dann von allein weiter.</p>','<div class="ms" id="vm" role="alert" style="text-align:center"></div><button type="button" id="vre">Noch einmal senden</button><button type="button" class="ln li" id="vso">Andere E-Mail-Adresse</button>'),m=o.querySelector("#vm");
+    let fertig=false,laeuft=false;
+    const nach=async()=>{if(fertig||laeuft||document.hidden)return;laeuft=true;try{await user.reload();const u=auth.currentUser;if(u&&u.emailVerified&&!fertig){await u.getIdToken(true);fertig=true;clearInterval(t);document.removeEventListener("visibilitychange",nach);res()}}catch(e){}laeuft=false};
+    const t=setInterval(nach,window.__VWAIT||4000);document.addEventListener("visibilitychange",nach);
+    o.querySelector("#vre").onclick=async()=>{const b=o.querySelector("#vre");b.disabled=true;try{await user.sendEmailVerification();m.className="ms ok";m.textContent="Gesendet. Schau auch im Spam-Ordner nach."}catch(e){m.className="ms er";m.textContent=errTxt(e)}b.disabled=false};
+    o.querySelector("#vso").onclick=()=>{fertig=true;clearInterval(t);signOutClean()};
   });
 }
+/* „Angemeldet bleiben“ aus = Gemeinsames Gerät (u13shared), siehe SHARED. „Zuletzt“ (u13letzt: google | mail) merkt sich das Gerät nur, wenn man angemeldet bleibt; ein Name oder eine Adresse wird nie gemerkt */
+const anLs=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}return null};
+const anGeteilt=()=>anLs("u13shared")==="1";
+const anInApp=()=>{const ua=navigator.userAgent||"";return/FBAN|FBAV|Instagram|WhatsApp|Snapchat|TikTok|musical_ly|Line\/|GSA\//i.test(ua)||(/iPhone|iPad|iPod/.test(ua)&&!/Safari\//.test(ua)&&navigator.standalone!==true)||/; wv\)/.test(ua)};
 function showLogin(){
   return new Promise((res)=>{
-    const o=overlay('<button class="pr" id="lgoo">Mit Google anmelden</button><div class="or">oder mit E-Mail</div><input id="le" type="email" autocomplete="username" placeholder="E-Mail" inputmode="email"><input id="lp" type="password" autocomplete="current-password" placeholder="Passwort"><input id="lp2" type="password" autocomplete="new-password" placeholder="Passwort wiederholen" hidden><button type="button" class="ln" id="lsp" aria-pressed="false">Passwort anzeigen</button><label class="note" style="display:flex;gap:8px;align-items:flex-start;margin:6px 0 10px;font-size:12.5px"><input type="checkbox" id="lsh" style="width:auto;margin:3px 0 0"><span>Gemeinsames Gerät (Schule, Verein, fremdes Gerät): nichts auf diesem Gerät speichern</span></label><div class="ms" id="lm"></div><button class="pr" id="li">Anmelden</button><button id="lr">Konto anlegen</button><button class="ln" id="lf">Passwort vergessen?</button>'),m=o.querySelector("#lm"),em=o.querySelector("#le"),pw=o.querySelector("#lp");
-    const msg=(t,k)=>{m.className="ms"+(k?" "+k:"");m.textContent=t||""};
+    let o,mail="",weg="",arbeit=Promise.resolve(),drin=false;
+    const q=(s)=>o.querySelector(s);
+    const msg=(t,k)=>{const m=q("#lm");m.className="ms"+(k?" "+k:"");m.textContent=t||""};
     const busy=(b)=>o.querySelectorAll("button").forEach((x)=>{x.disabled=b});
-    const run=async(f)=>{busy(true);msg("");try{await f()}catch(e){msg(errTxt(e),"er")}busy(false)};
+    const run=(f)=>{const s=o.firstChild;busy(true);msg("");const p=(async()=>{try{await f()}catch(e){if(o.firstChild===s)fehler(e)}if(!drin)busy(false)})();arbeit=p;return p};
+    /* Fehler direkt am Feld (id des Eingabefelds), sonst über den Knöpfen */
+    const feld=(id,t)=>{const i=q(id),f=i.closest(".fe");f.classList.toggle("er",!!t);f.querySelector(".fx").textContent=t||"";i.setAttribute("aria-invalid",t?"true":"false");return i};
+    const fehler=(e)=>{const c=String(e&&e.code||""),wo=/invalid-email|missing-email|already-in-use/.test(c)?"#le":/credential|password|user-not-found/.test(c)?"#lp":"";
+      if(wo&&o.querySelector(wo)){feld(wo,errTxt(e));if(/credential|wrong-password|user-not-found/.test(c))pwNeu(true);setTimeout(()=>{if(!drin)q(wo)&&q(wo).focus()},0)}else msg(errTxt(e),"er")};
+    /* „Passwort vergessen?“ steht unten; nach einem falschen Passwort rückt der Knopf als „Neues Passwort schicken“ direkt unter das Feld */
+    const pwNeu=(an)=>{const b=q("#lf");if(!b)return;b.classList.toggle("im",an);b.classList.toggle("li",!an);b.textContent=an?"Neues Passwort schicken":"Passwort vergessen?";if(an)q("#lp").closest(".fe").after(b);else q("form").append(b)};
+    const fe=(id,l,x,mehr)=>'<div class="fe'+(mehr?" au":"")+'"><label for="'+id+'">'+l+'</label><input id="'+id+'" '+x+' aria-describedby="'+id+'x">'+(mehr||"")+'<p class="fx" id="'+id+'x" role="alert"></p></div>';
+    const auge='<button type="button" class="auge" id="lsp" aria-pressed="false" aria-label="Passwort anzeigen">'+anSvg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="zu" d="M4 20 20 4" hidden/>',22,1.8)+'</button>';
+    const kopf=(t)=>'<div class="an-kz"><button type="button" id="anzu" aria-label="Zurück">'+anSvg('<path d="M15 5l-7 7 7 7"/>',24,2)+'</button></div><div class="mk"><h1>'+t+'</h1>'+anLogo+'</div>';
+    const adr=()=>fe("le","E-Mail",'type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="200"');
+    const seite=(html,art)=>{o=overlay(html,art);const z=q("#anzu");if(z)z.onclick=()=>{mail=q("#le").value;start()};
+      const le=q("#le");if(le){le.value=mail;o.querySelectorAll(".fe input").forEach((i)=>i.addEventListener("input",()=>feld("#"+i.id,"")))}
+      const a=q("#lsp");if(a)a.onclick=()=>{const an=q("#lp").type==="password";o.querySelectorAll("#lp,#lp2").forEach((i)=>{i.type=an?"text":"password"});a.setAttribute("aria-pressed",String(an));a.setAttribute("aria-label",an?"Passwort verbergen":"Passwort anzeigen");a.querySelector(".zu").toggleAttribute("hidden",!an)};
+      if(le)(mail?q("#lp"):le).focus({preventScroll:true})};
     /* Google-Anmeldung nur als eigenes Fenster: In App-Fenstern (WhatsApp, Instagram …) geht das nicht, und der Umweg über eine Weiterleitung endet dort auf einer Fehlerseite („missing initial state“). Stattdessen erklären und den Link zum Kopieren anbieten */
-    const inApp=()=>{const ua=navigator.userAgent||"";return/FBAN|FBAV|Instagram|WhatsApp|Snapchat|TikTok|musical_ly|Line\/|GSA\//i.test(ua)||(/iPhone|iPad|iPod/.test(ua)&&!/Safari\//.test(ua)&&navigator.standalone!==true)||/; wv\)/.test(ua)};
-    const gNo=()=>{m.className="ms er";const sa=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);m.innerHTML=(sa?"Die Anmeldung mit Google klappt in der App vom Startbildschirm nicht. Bitte melde dich oben mit E-Mail an. Oder öffne den Link in Safari oder Chrome.":"Die Anmeldung mit Google klappt in diesem Fenster nicht (z. B. in WhatsApp). Bitte öffne den Link in Safari oder Chrome. Oder melde dich oben mit E-Mail an.")+"<br><button type=\"button\" id=\"lgk\" style=\"margin-top:8px\">Link kopieren</button>";const k=m.querySelector("#lgk");k.onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(location.href);ok=true}catch(e){}k.textContent=ok?"Kopiert. Jetzt Safari oder Chrome öffnen und oben einfügen.":location.href}};
-    o.querySelector("#lgoo").onclick=()=>run(async()=>{if(inApp()){gNo();return}const p=new fb.auth.GoogleAuthProvider();try{await auth.signInWithPopup(p)}catch(e){if(e&&/popup-blocked|operation-not-supported|web-storage-unsupported/.test(String(e.code))){gNo();return}throw e}});
-    o.querySelector("#li").onclick=()=>run(async()=>{await auth.signInWithEmailAndPassword(em.value.trim(),pw.value)});
-    const pw2=o.querySelector("#lp2"),lr=o.querySelector("#lr"),lsp=o.querySelector("#lsp");let reg=false;
-    lsp.onclick=()=>{const show=pw.type==="password";pw.type=show?"text":"password";pw2.type=show?"text":"password";lsp.textContent=show?"Passwort verbergen":"Passwort anzeigen";lsp.setAttribute("aria-pressed",show?"true":"false")};
-    lr.onclick=()=>run(async()=>{
-      if(!reg){reg=true;pw2.hidden=false;lr.textContent="Konto jetzt anlegen";msg("Bitte das Passwort zur Sicherheit noch einmal eingeben.");pw2.focus();return}
-      if(!em.value.trim()){msg("Bitte die E-Mail-Adresse eintragen.","er");return}
-      if(pw.value.length<10){msg("Bitte ein Passwort mit mindestens 10 Zeichen wählen (am besten mehrere Wörter).","er");return}
-      if(pw.value!==pw2.value){msg("Die beiden Passwörter sind nicht gleich. Bitte noch einmal prüfen.","er");return}
-      const c=await auth.createUserWithEmailAndPassword(em.value.trim(),pw.value);try{await c.user.sendEmailVerification()}catch(e){}});
-    o.querySelector("#li").addEventListener("click",()=>{if(reg){reg=false;pw2.hidden=true;pw2.value="";lr.textContent="Konto anlegen"}});
-    o.querySelector("#lf").onclick=()=>run(async()=>{if(!em.value.trim()){msg("Bitte oben die E-Mail-Adresse eintragen.","er");return}await auth.sendPasswordResetEmail(em.value.trim());msg("Nachricht zum Zurücksetzen wurde gesendet.","ok")});
-    pw.addEventListener("keydown",(e)=>{if(e.key==="Enter")o.querySelector("#li").click()});
-    const sh=o.querySelector("#lsh");sh.checked=SHARED;sh.onchange=()=>{try{sh.checked?localStorage.setItem("u13shared","1"):localStorage.removeItem("u13shared")}catch(e){}location.reload()};
-    try{if(sessionStorage.getItem("u13expired")){sessionStorage.removeItem("u13expired");msg("Aus Sicherheitsgründen bitte neu anmelden.","ok")}}catch(e){}
-    const un=auth.onAuthStateChanged((u)=>{if(u){un();res()}});
+    const inApp=anInApp;
+    const gNo=()=>{const m=q("#lm");m.className="ms er";const sa=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);m.innerHTML=(sa?"Die Anmeldung mit Google klappt in der App vom Startbildschirm nicht.":"Die Anmeldung mit Google klappt in diesem Fenster nicht (z. B. in WhatsApp).")+' Bitte melde dich mit E-Mail an. Oder öffne den Link in Safari oder Chrome.<button type="button" class="ln" id="lgk" style="display:flex">Link kopieren</button>';const k=m.querySelector("#lgk");k.onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(location.href);ok=true}catch(e){}k.textContent=ok?"Kopiert. Jetzt Safari oder Chrome öffnen und oben einfügen.":location.href}};
+    const start=()=>{const z=anGeteilt()?"":anLs("u13letzt"),ch=(w)=>z===w?'<span class="chz">Zuletzt</span>':"";const neu=!z&&anEinl();
+      seite('<div class="kf"><div class="lz">'+anFeld+anLogo+'</div><h1>'+anName()+'</h1></div><div class="un"><div class="ms" id="lm" role="alert"></div>'
+        +'<button type="button" class="go" id="lgoo">'+anG+'<span class="tl">Mit Google weiter</span>'+ch("google")+'</button>'+(neu?'<button type="button" class="pr" id="ankn">'+anSvg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/>',22,2)+'<span class="tl">Konto anlegen</span></button><button type="button" class="ln li" id="anma">Ich habe schon ein Konto</button>':'<button type="button" class="pr" id="anma">'+anSvg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.5l8 6 8-6"/>',22,2)+'<span class="tl">Mit E-Mail weiter</span>'+ch("mail")+'</button><button type="button" class="ln li" id="ankn">Neu hier? Konto anlegen</button>')+'</div>',"an start");
+      q("#lgoo").onclick=()=>run(async()=>{if(inApp()){gNo();return}weg="google";const p=new fb.auth.GoogleAuthProvider();try{await auth.signInWithPopup(p)}catch(e){weg="";if(e&&/popup-blocked|operation-not-supported|web-storage-unsupported/.test(String(e.code))){gNo();return}throw e}});
+      q("#anma").onclick=anmelden;q("#ankn").onclick=konto};
+    const anmelden=()=>{
+      seite(kopf("Anmelden")+'<form novalidate>'+adr()+fe("lp","Passwort",'type="password" autocomplete="current-password"',auge)
+        +'<label class="sw"><span>Angemeldet bleiben</span><input type="checkbox" role="switch" id="lsh"></label><div class="ms" id="lm" role="alert"></div><button class="pr" id="li">Anmelden</button><button type="button" class="ln li" id="lf">Passwort vergessen?</button></form>',"an");
+      q("form").onsubmit=(e)=>{e.preventDefault();mail=q("#le").value.trim();const pw=q("#lp").value;
+        if(!mail){feld("#le",ERR["auth/missing-email"]).focus();return}if(!pw){feld("#lp",ERR["auth/missing-password"]).focus();return}
+        feld("#le","");feld("#lp","");pwNeu(false);run(async()=>{weg="mail";try{await auth.signInWithEmailAndPassword(mail,pw)}catch(x){weg="";throw x}})};
+      q("#lf").onclick=()=>{mail=q("#le").value.trim();if(!mail){feld("#le",ERR["auth/missing-email"]).focus();return}
+        run(async()=>{try{await auth.sendPasswordResetEmail(mail)}catch(x){if(!/user-not-found/.test(String(x&&x.code)))throw x}feld("#lp","");pwNeu(false);msg("Die E-Mail für ein neues Passwort ist unterwegs. Schau auch im Spam-Ordner nach.","ok")})};
+      const sh=q("#lsh");sh.checked=!anGeteilt();
+      sh.onchange=()=>{anLs("u13shared",sh.checked?null:"1");if(!sh.checked)anLs("u13letzt",null);
+        try{const P=fb.auth.Auth.Persistence;auth.setPersistence(sh.checked?P.LOCAL:P.SESSION).catch(()=>{})}catch(e){}}};
+    const konto=()=>{
+      seite(kopf("Konto anlegen")+'<form novalidate>'+adr()+fe("lp","Passwort (mindestens 10 Zeichen)",'type="password" autocomplete="new-password"',auge)+fe("lp2","Passwort wiederholen",'type="password" autocomplete="new-password"','<span class="hak" hidden>'+anSvg('<path d="M5 12.5l4.5 4.5L19 7.5"/>',24,2.6)+'</span>')
+        +'<div class="ms" id="lm" role="alert"></div><button class="pr aus" id="lr">Konto anlegen</button><button type="button" class="ln li" id="anhab">Ich habe schon ein Konto</button></form>',"an");
+      const p1=q("#lp"),p2=q("#lp2"),lang=()=>p1.value.length>=10,gleich=()=>!!p2.value&&p1.value===p2.value,UN="Die Passwörter sind nicht gleich.",KZ="Bitte mindestens 10 Zeichen, am besten mehrere Wörter.";
+      /* Beim Tippen: Haken, sobald beide gleich sind; der Fehler kommt erst, wenn der bisher getippte Anfang nicht mehr passt oder man das Feld verlässt */
+      const sehen=()=>{q(".hak").hidden=!(lang()&&gleich());q("#lr").classList.toggle("aus",!(q("#le").value.trim()&&lang()&&gleich()));feld("#lp2",p2.value&&p1.value.indexOf(p2.value)!==0?UN:"")};
+      [q("#le"),p1,p2].forEach((i)=>i.addEventListener("input",sehen));
+      const raus=(i,f)=>i.addEventListener("blur",()=>setTimeout(()=>{if(i.isConnected&&document.activeElement!==i)f()},250));   /* kurz warten: sonst rutscht der Knopf unter dem Finger weg */
+      raus(p1,()=>{if(p1.value&&!lang())feld("#lp",KZ)});raus(p2,()=>{if(p2.value&&!gleich())feld("#lp2",UN)});
+      q("#anhab").onclick=()=>{mail=q("#le").value;anmelden()};
+      q("form").onsubmit=(e)=>{e.preventDefault();mail=q("#le").value.trim();
+        if(!mail){feld("#le",ERR["auth/missing-email"]).focus();return}
+        if(!lang()){feld("#lp",p1.value?KZ:ERR["auth/missing-password"]).focus();return}
+        if(!gleich()){feld("#lp2",p2.value?UN:"Bitte das Passwort noch einmal eintragen.").focus();return}
+        const pw=p1.value;run(async()=>{weg="mail";let c;try{c=await auth.createUserWithEmailAndPassword(mail,pw)}catch(x){weg="";throw x}try{await c.user.sendEmailVerification()}catch(x){}})}};
+    start();
+    try{if(sessionStorage.getItem("u13expired")){sessionStorage.removeItem("u13expired");msg("Aus Sicherheitsgründen bitte neu anmelden.")}}catch(e){}
+    const un=auth.onAuthStateChanged((u)=>{if(!u||drin)return;drin=true;un();busy(true);if(weg)anLs("u13letzt",anGeteilt()?null:weg);
+      /* „Angemeldet bleiben“ umgestellt: Der Gerätespeicher ist schon anders gestartet. Einmal neu laden, die Anmeldung bleibt dabei erhalten */
+      if(anGeteilt()!==SHARED)arbeit.then(()=>location.reload());else res()});
   });
 }
+   /* Anmeldefenster (overlay, showLogin, showVerify …): web/anmelden.js im Gemeinsamen Kern, build_web.py setzt es hier ein */
 const needsVerify=(u)=>u&&!u.emailVerified&&(u.providerData||[]).every((p)=>p&&p.providerId==="password");
 function firstUser(){return new Promise((res)=>{const un=auth.onAuthStateChanged((u)=>{un();res(u)})})}
 
@@ -306,43 +418,68 @@ window.__kfApply=kfApply;
 function modeOf(rights){return rights.indexOf("bearbeiten")>=0?"voll":rights.indexOf("sehen")>=0?"lesen":(rights.indexOf("kader")>=0||rights.indexOf("kaderbearb")>=0)?"scout":null}
 const lowC=(s)=>String(s||"").trim().toLowerCase();
 /* Einladung per Link: angemeldete, noch nicht freigegebene Person schickt Name, Rolle(n) und Mannschaft(en) als Anfrage */
+/* Mehrere Aufgaben mit verschiedenen Mannschaften: steht kurz im Feld „wo“ (höchstens 80 Zeichen): „#“, dann je Aufgabe die Nummern ihrer Mannschaften in „teams“, getrennt mit „|“.
+   Beispiel: rollen [trainer, cotrainer], teams [d1, b1], wo „#0|1“ = Trainer der D1, Co-Trainer der B1. ivJe liest es wieder (auch verein3.js). */
+const ivWo=(rollen,teams,L)=>{const w="#"+rollen.map((r)=>{const x=L.find((y)=>y.r===r);return x?x.teams.map((t)=>teams.indexOf(t)).filter((i)=>i>=0).join(","):""}).join("|");return w.length<=80&&L.some((x)=>x.teams.length!==teams.length)?w:""};
+const ivJe=(a)=>{const T=a.teams||[],m=/^#([\d,|]*)$/.exec(a.wo||""),Z=m?m[1].split("|"):null;return(a.rollen||[]).map((r,i)=>({r,teams:Z?(Z[i]||"").split(",").filter(Boolean).map((n)=>T[+n]).filter(Boolean):T.slice()}))};
+window.__ivJe=ivJe;
 async function showInvite(em,tk){
   let inv=null,own=null;const FREI=!tk;
   if(FREI)inv={rollen:ARTEN_STD.filter((a)=>a.id!=="platzwart").map((a)=>({id:a.id,name:a.name})),teams:[]};
   else try{const s=await fs.doc("einladungen/"+tk).get();inv=s.exists?s.data():null}catch(e){}
   try{const s=await fs.doc("anfragen/"+em).get();own=s.exists?s.data():null}catch(e){}
-  const done=(t,h,more)=>{const o=overlay('<div class="ms ok" style="font-size:15px">'+t+'</div><p class="sb">'+h+'</p>'+(more||"")+'<button id="u13so">Abmelden</button>');o.querySelector("#u13so").onclick=()=>signOutClean();return o};
+  /* Wartet auf die Freigabe: Der eigene Eintrag unter mitglieder ist lesbar, sobald es ihn gibt, lädt die Seite neu */
+  const warten=(aendern)=>{const nT=(id)=>(teamsK((inv||{}).teams||[]).find((t)=>t.id===id)||{}).name||String(id).toUpperCase(),nR=(id)=>id==="jugendleiter"?"Jugendleiter":(((inv||{}).rollen||[]).concat(ARTEN_STD).find((a)=>a.id===id)||{}).name||id,und=(L)=>L.length<2?L.join(""):L.slice(0,-1).join(", ")+" und "+L[L.length-1];
+    const L=ivJe(own).map((x)=>{const f=/^#/.test(own.wo||"")?"":own.wo||"";return nR(x.r)+(x.r==="jugendleiter"?"":x.teams.length>4?", "+x.teams.length+" Mannschaften":x.teams.length?" der "+und(x.teams.map(nT)):f?", "+f:"")}).concat(own.sonst?[own.sonst]:[]);
+    showWarten(own.name,["Konto angelegt"].concat(L),"Jugendleitung",aendern?["Angaben ändern",aendern]:["Abmelden",()=>signOutClean()]);
+    kWait(async()=>{const s=await fs.doc("mitglieder/"+em).get();if(s.exists&&ROLLEN_V.indexOf((s.data()||{}).rolle)>=0)return true;
+      const a=await fs.doc("anfragen/"+em).get({source:"server"});return!a.exists})};   /* abgelehnt: nicht ewig warten, das Formular kommt wieder */
   if(!inv){
-    if(own&&own.status==="offen"){done("Deine Anfrage wartet auf Bestätigung.","Angemeldet als <b>"+E(em)+"</b>. Sobald die Jugendleitung dich freigegeben hat, kannst du die App ganz normal öffnen.");return}
+    if(own&&own.status==="offen"){warten();return}
     showInfo("Dieser Einladungslink gilt nicht mehr.","Angemeldet als <b>"+E(em)+"</b>. Der Link ist abgelaufen oder wurde beendet. Bitte die Jugendleitung um einen neuen Link.");return}
   return new Promise(()=>{
     const form=(pre)=>{
-      pre=pre||{};const rs=(pre.rollen||[]),ts=(pre.teams||[]);
-      const o=overlay('<div class="ms" style="font-size:16px;font-weight:600;color:inherit">Willkommen im Verein</div><p class="sb">Angemeldet als <b>'+E(em)+'</b>. '+(FREI?'Du bist noch nicht freigegeben. Sag uns kurz, wer du bist und wofür du Zugang brauchst. Bist du Elternteil oder Spieler? Dann öffne bitte den Link, den du vom Trainer bekommen hast. ':'Bitte kurz ausfüllen. ')+'Die Jugendleitung bestätigt deine Angaben, danach hast du Zugriff.'+(own&&own.status==="offen"?" Du hast schon eine Anfrage gesendet, hier kannst du sie ändern.":"")+'</p>'
-        +'<div class="ivh">Dein Name (Pflicht)</div><input id="ivn" maxlength="60" placeholder="Vor- und Nachname" autocomplete="name" value="'+E(pre.name||(auth.currentUser&&auth.currentUser.displayName)||"")+'">'
-        +'<div class="ivh">Deine Rolle (mehrere möglich)</div>'+(inv.rollen||[]).filter((r)=>r.id!=="jugendleiter").concat([{id:"jugendleiter",name:"Jugendleiter"}]).map((r)=>'<label class="ivc"><input type="checkbox" data-r="'+E(r.id)+'"'+(rs.indexOf(r.id)>=0?" checked":"")+'>'+E(r.name)+'</label>').join("")
-        +'<label class="ivc"><input type="checkbox" id="ivs"'+(pre.sonst?" checked":"")+'>Sonstiges</label><input id="ivst" maxlength="80" placeholder="Welche Aufgabe genau?" value="'+E(pre.sonst||"")+'"'+(pre.sonst?"":" hidden")+'>'
-        +'<div class="ivh">Für welche Mannschaft(en)?</div>'+(FREI?'<input id="ivwo" maxlength="80" placeholder="Zum Beispiel D1 oder A1" value="'+E(pre.wo||"")+'">':"")+teamsK(inv.teams).map((t)=>'<label class="ivc"><input type="checkbox" data-t="'+E(t.id)+'"'+(ts.indexOf(t.id)>=0?" checked":"")+'>'+E(t.name)+'</label>').join("")
-        +'<div class="ms" id="ivm"></div><button class="pr" id="ivgo">Anfrage senden</button><button id="u13so">Abmelden</button>');
-      const m=o.querySelector("#ivm");
-      o.querySelector("#ivs").onchange=(e)=>{const i=o.querySelector("#ivst");i.hidden=!e.target.checked;if(!i.hidden)i.focus()};
+      /* Aufgaben und Mannschaften zum Antippen, beides mehrfach. Bei mehreren Aufgaben hat jede ihre eigenen Mannschaften (zj: Aufgabe → Mannschaften). */
+      pre=pre||{};const R=(inv.rollen||[]).filter((r)=>r.id!=="jugendleiter").concat([{id:"jugendleiter",name:"Jugendleiter"}]),TL=teamsK(inv.teams),zj={},ohneT=(r)=>r==="jugendleiter";let gemein=(pre.teams||[]).slice();
+      ivJe(pre).forEach((x)=>{zj[x.r]=x.teams});
+      const o=overlay('<div class="iv0">Wer bist du?</div>'+(FREI?'<p class="sb" style="margin:0 0 4px">Dieses Konto ist noch nicht freigegeben. Eltern und Spieler öffnen bitte den Link vom Trainer.</p>':"")
+        +'<label class="ivh" for="ivn">Name</label><input id="ivn" maxlength="60" placeholder="Vor- und Nachname" autocomplete="name" value="'+E(pre.name||(auth.currentUser&&auth.currentUser.displayName)||"")+'">'
+        +'<div class="ivh">Aufgabe <small>mehrere möglich</small></div><div class="ivk">'+R.map((r)=>'<label><input type="checkbox" data-r="'+E(r.id)+'"'+((pre.rollen||[]).indexOf(r.id)>=0?" checked":"")+'><span>'+E(r.name)+'</span></label>').join("")
+        +'<label><input type="checkbox" id="ivs"'+(pre.sonst?" checked":"")+'><span>Sonstiges</span></label></div><input id="ivst" maxlength="80" placeholder="Welche Aufgabe genau?" aria-label="Welche Aufgabe genau?" style="margin-top:10px" value="'+E(pre.sonst||"")+'"'+(pre.sonst?"":" hidden")+'>'
+        +(FREI?'<label class="ivh" for="ivwo">Mannschaft <small>mehrere möglich</small></label><input id="ivwo" maxlength="80" placeholder="Zum Beispiel D1 und B1" value="'+E(pre.wo||"")+'">':'<div id="ivt"></div>')
+        +'<div class="ms" id="ivm" role="alert"></div><button class="pr" id="ivgo">Fertig</button><button class="ln ivx" id="u13so">Abmelden</button>');
+      const m=o.querySelector("#ivm"),gew=()=>[...o.querySelectorAll("[data-r]:checked")].map((x)=>x.dataset.r),mitT=()=>gew().filter((r)=>!ohneT(r)),istS=()=>o.querySelector("#ivs").checked;
+      const malT=()=>{const b=o.querySelector("#ivt");if(!b)return;const G=mitT(),je=G.length>1,nur=!G.length&&!istS()&&gew().length,offen=!G.some((r)=>zj[r]),S0={};
+        if(G.length===1&&zj[G[0]])gemein=zj[G[0]];G.forEach((r)=>{S0[r]=zj[r]||(offen?gemein:[])});
+        b.innerHTML=nur?"":(je?G:[""]).map((r)=>{if(je)zj[r]=S0[r];const S=je?S0[r]:gemein,nm=(R.find((x)=>x.id===r)||{}).name;
+          return'<div class="ivh">Mannschaft'+(je?" als "+E(nm):"")+' <small>mehrere möglich</small></div><div class="ivk t" data-je="'+E(r)+'">'+TL.map((t)=>'<label><input type="checkbox" data-t="'+E(t.id)+'"'+(S.indexOf(t.id)>=0?" checked":"")+'><span>'+E(t.name)+'</span></label>').join("")+(TL.length>4?'<label><input type="checkbox" data-alle'+(TL.every((t)=>S.indexOf(t.id)>=0)?" checked":"")+'><span>Alle</span></label>':"")+'</div>'}).join("")};
+      const merkT=(k)=>{const L=[...k.querySelectorAll("[data-t]:checked")].map((x)=>x.dataset.t),r=k.dataset.je;if(r)zj[r]=L;else{gemein=L;const G=mitT();Object.keys(zj).forEach((x)=>{delete zj[x]});if(G.length===1)zj[G[0]]=L}};
+      malT();
+      o.onchange=(e)=>{const t=e.target;m.textContent="";
+        if(t.id==="ivs"){const i=o.querySelector("#ivst");i.hidden=!t.checked;malT();if(!i.hidden)i.focus();return}
+        if(t.dataset.r!==undefined){malT();return}
+        const k=t.closest(".ivk.t");if(!k)return;const A=[...k.querySelectorAll("[data-t]")],al=k.querySelector("[data-alle]");
+        if(t===al)A.forEach((x)=>{x.checked=al.checked});else if(al)al.checked=A.every((x)=>x.checked);merkT(k)};
       o.querySelector("#u13so").onclick=()=>signOutClean();
       o.querySelector("#ivgo").onclick=async()=>{
-        const name=o.querySelector("#ivn").value.trim(),rollen=[...o.querySelectorAll("[data-r]:checked")].map((x)=>x.dataset.r),teams=[...o.querySelectorAll("[data-t]:checked")].map((x)=>x.dataset.t),wo=FREI?o.querySelector("#ivwo").value.trim():"",sonst=o.querySelector("#ivs").checked?o.querySelector("#ivst").value.trim():"";
-        const er=(t)=>{m.className="ms er";m.textContent=t};
+        const name=o.querySelector("#ivn").value.trim(),rollen=gew(),G=mitT(),sonst=istS()?o.querySelector("#ivst").value.trim():"",je=!FREI&&G.length>1,
+          teams=FREI?[]:TL.map((t)=>t.id).filter((id)=>[...o.querySelectorAll("#ivt [data-t]:checked")].some((x)=>x.dataset.t===id));
+        const er=(t)=>{m.className="ms er";m.textContent=t;m.scrollIntoView({block:"nearest"})};
         if(!name){er("Bitte deinen Namen eintragen.");return}
-        if(!rollen.length&&!sonst){er("Bitte mindestens eine Rolle wählen (oder bei „Sonstiges“ die Aufgabe nennen).");return}
-        if(FREI?!wo&&!rollen.every((r)=>r==="jugendleiter"):!teams.length&&!rollen.every((r)=>r==="jugendleiter")){er("Bitte die Mannschaft angeben, für die du Zugang brauchst.");return}
+        if(!rollen.length&&!sonst){er(istS()?"Bitte bei „Sonstiges“ die Aufgabe nennen.":"Bitte mindestens eine Aufgabe antippen.");return}
+        const wo=FREI?o.querySelector("#ivwo").value.trim():je?ivWo(rollen,teams,G.map((r)=>({r,teams:zj[r]}))):"",brauchtT=G.length||!rollen.length;
+        const leer=je&&G.find((r)=>!o.querySelector('#ivt [data-je="'+r+'"] [data-t]:checked'));
+        if(leer){er("Bitte noch die Mannschaft als "+((R.find((x)=>x.id===leer)||{}).name||"")+" antippen.");return}
+        if(brauchtT&&(FREI?!wo:!teams.length)){er("Bitte die Mannschaft "+(FREI?"eintragen.":"antippen."));return}
         const b=o.querySelector("#ivgo");b.disabled=true;m.className="ms";m.textContent="";
         try{
-          const dd={name,rollen,sonst,teams,at:new Date().toISOString(),status:"offen"};if(FREI)dd.wo=wo;else dd.s=tk;
+          const dd={name,rollen,sonst,teams,at:new Date().toISOString(),status:"offen"};if(wo)dd.wo=wo;if(!FREI)dd.s=tk;
           await fs.doc("anfragen/"+em).set(dd);
           own={name,rollen,sonst,teams,wo,status:"offen"};
-          const d=done("Danke, deine Anfrage ist angekommen.","Die Jugendleitung prüft sie und gibt dich frei. Danach öffnest du die App einfach ganz normal.",'<button id="ivre">Meine Angaben ändern</button>');
-          d.querySelector("#ivre").onclick=()=>form(own);
+          warten(()=>form(own));
         }catch(e){b.disabled=false;er("Das hat nicht geklappt. Bitte erneut versuchen. Falls es wieder nicht geht, ist der Link vielleicht abgelaufen.")}};
     };
-    form(own&&own.status==="offen"?own:null);
+    if(own&&own.status==="offen")warten(()=>form(own));else form(null);
   });
 }
 function showInfo(title,html,btn){
@@ -411,6 +548,8 @@ function kForm(em,o){
   });
 }
 async function kMsg(em,title,text){return new Promise(()=>{const o=overlay('<div class="ms ok" style="font-size:15px">'+E(title)+'</div><p class="sb">'+text+'</p><button id="u13so">Abmelden</button>');o.querySelector("#u13so").onclick=()=>signOutClean()})}
+/* Spieler und Eltern warten auf den Trainer */
+async function kWartet(em){const a=(await myAnfr(em))[0]||{};return new Promise(()=>showWarten(a.name,["Konto angelegt","Anfrage geschickt"],"Trainer",["Abmelden",()=>signOutClean()]))}
 /* Warten auf die Freigabe: alle 15 Sekunden (und beim Zurückkehren auf die Seite) nachsehen; sobald es weitergeht, lädt die Seite von allein neu */
 let kWaitOn=false;
 function kWait(chk){if(kWaitOn)return;kWaitOn=true;const f=async()=>{try{if(await chk())location.reload()}catch(e){}};setInterval(f,window.__KWAIT||15000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)f()})}
@@ -448,11 +587,11 @@ async function elternStart(em){
   if(mt){const r=await anfrageTeam(em,mt);
     if(r==="bad"&&!links.length)await kMsg(em,"Dieser Link gilt nicht mehr.","Der Link ist abgelaufen oder wurde beendet. Bitte den Trainer um einen neuen Link.");
     if(r==="gesendet"||r==="offen"){const n0=links.filter((l)=>l.gesperrt!==true).length;kWait(async()=>(await myLinks(em)).filter((l)=>l.gesperrt!==true).length>n0);
-      await kMsg(em,r==="gesendet"?"Danke, deine Anfrage ist angekommen.":"Deine Anfrage wartet noch auf Bestätigung.","Der Trainer prüft sie und schaltet dich frei. Sobald das passiert ist, geht es hier von allein weiter.")}
+      return kWartet(em)}
     if(r==="fehler")await kMsg(em,"Das hat nicht geklappt.","Bitte öffne den Link noch einmal.")}
   /* Ist das Konto verknüpft, wird der lange Einladungsteil aus der Adresszeile entfernt: Lesezeichen und Startbildschirm speichern dann die normale Adresse */
   if(links.length&&(SPKEY||MTKEY)){try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}}
-  if(!links.length&&!sp&&!mt&&(await myAnfr(em)).length){kWait(waitLinks);await kMsg(em,"Deine Anfrage wartet noch auf den Trainer.","Der Trainer prüft sie und schaltet dich frei. Sobald das passiert ist, geht es hier von allein weiter.")}
+  if(!links.length&&!sp&&!mt&&(await myAnfr(em)).length){kWait(waitLinks);return kWartet(em)}
   return links.length?{links}:null;
 }
 /* Zwei Personen im Konto (Feld zw): Name des Elternteils, wer gerade schaut, Auswahl beim ersten Öffnen und Wechsel oben rechts */
@@ -686,7 +825,7 @@ async function start(){
   else if(!wdNoPers()){try{await fs.enablePersistence({synchronizeTabs:true})}catch(e){}}
   if(KABKEY){await kabStart();{wdOff=true;return new Promise(()=>{})}}
   wdStep="anmeldung";let u=await firstUser();
-  if(!u){await showLogin();u=auth.currentUser}
+  if(!u){if(anApp())await showApp();await showLogin();u=auth.currentUser}
   if(needsVerify(u)){try{await u.reload()}catch(e){}u=auth.currentUser;if(needsVerify(u)){await showVerify(u);u=auth.currentUser}}
   {const c=schnell(u);if(c){wdStep="daten";const em=lowC(u.email);clubSetzen(em,c,clubRolle(c));window.__zugriffOk=true;window.__frisch=false;window.__fsFrueh=fs;addSignOut();setzeRolle();
     window.__CLUB=true;document.dispatchEvent(new Event("u13club"));pruefen(u,c);wdOff=true;return wrap()}}
@@ -872,7 +1011,7 @@ function instCard(){
     if(!document.getElementById("u13inst")){
       const c=document.createElement("div");c.className="card";c.id="u13inst";c.style.display="block";
       const done=STANDALONE();
-      c.innerHTML='<h3>Als App installieren</h3>'+(done?'<p class="note" style="margin-top:0">Die App ist auf diesem Gerät schon installiert.</p>':'<button class="btn" id="u13instb" style="display:none;margin:4px 0 8px">App jetzt installieren</button><ul style="margin:6px 0 6px 20px;padding:0"><li><b>iPhone/iPad:</b> in Safari unten auf <b>Teilen</b> (Quadrat mit Pfeil) → <b>Zum Home-Bildschirm</b>.</li><li><b>Android:</b> in Chrome oben rechts auf <b>⋮</b> → <b>App installieren</b> (oder „Zum Startbildschirm hinzufügen“).</li><li><b>Mac/PC:</b> in Chrome oder Edge rechts in der Adresszeile auf das Symbol <b>Installieren</b>. In Safari auf dem Mac: <b>Ablage</b> → <b>Zum Dock hinzufügen</b>.</li></ul><p class="note">Die App startet auch ohne Netz. Ohne Netz kannst du ansehen und ändern, die Änderungen werden geschickt, sobald wieder Netz da ist. Anmelden und Spielerlinks brauchen Netz. Auf einem gemeinsam genutzten Gerät wird nichts gespeichert, dort geht es nur mit Netz.</p>');
+      c.innerHTML='<h3>Als App installieren</h3>'+(done?'<p class="note" style="margin-top:0">Die App ist auf diesem Gerät schon installiert.</p>':'<button class="btn" id="u13instb" style="display:none;margin:4px 0 8px">App jetzt installieren</button><ul style="margin:6px 0 6px 20px;padding:0"><li><b>iPhone/iPad:</b> in Safari auf <b>Teilen</b> (Quadrat mit Pfeil, bei neueren iPhones vorher unten auf <b>•••</b>) → <b>Zum Home-Bildschirm</b>.</li><li><b>Android:</b> in Chrome oben rechts auf <b>⋮</b> → <b>App installieren</b> (oder „Zum Startbildschirm hinzufügen“).</li><li><b>Mac/PC:</b> in Chrome oder Edge rechts in der Adresszeile auf das Symbol <b>Installieren</b>. In Safari auf dem Mac: <b>Ablage</b> → <b>Zum Dock hinzufügen</b>.</li></ul><p class="note">Die App startet auch ohne Netz. Ohne Netz kannst du ansehen und ändern, die Änderungen werden geschickt, sobald wieder Netz da ist. Anmelden und Spielerlinks brauchen Netz. Auf einem gemeinsam genutzten Gerät wird nichts gespeichert, dort geht es nur mit Netz.</p>');
       const b=c.querySelector("#u13instb"),show=()=>{if(b&&instEv)b.style.display=""};show();window.addEventListener("u13inst",show);
       if(b)b.onclick=async()=>{const ev=instEv;if(!ev)return;instEv=null;b.style.display="none";try{await ev.prompt()}catch(e){}};
       const me=document.getElementById("mecard");pp.insertBefore(c,me&&me.parentNode===pp?me.nextSibling:pp.firstChild);   /* nach „Darstellung“ */
@@ -880,7 +1019,7 @@ function instCard(){
   };put();
 }
 /* Hinweis „Als App speichern“ in der Link-Ansicht (nicht in der installierten App): zuerst oben mit Anleitung; ausgeblendet wandert er zugeklappt nach unten */
-const VSTEP={ios:["iPhone/iPad","Unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben).","Nach unten wischen und <b>Zum Home-Bildschirm</b> wählen.","Oben rechts auf <b>Hinzufügen</b> tippen."],
+const VSTEP={ios:["iPhone/iPad","Auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben). Bei neueren iPhones vorher unten auf <b>•••</b>.","Nach unten wischen und <b>Zum Home-Bildschirm</b> wählen.","Oben rechts auf <b>Hinzufügen</b> tippen."],
   android:["Android","In Chrome oben rechts auf <b>⋮</b> tippen.","<b>App installieren</b> wählen (oder „Zum Startbildschirm hinzufügen“).","Mit <b>Installieren</b> bestätigen."],
   pc:["Computer","In Chrome oder Edge rechts in der Adresszeile auf das Symbol <b>Installieren</b> klicken.","Mit <b>Installieren</b> bestätigen.","In Safari auf dem Mac stattdessen: <b>Ablage</b> → <b>Zum Dock hinzufügen</b>."]};
 function viewerInstall(){
@@ -914,11 +1053,30 @@ function viewerInstall(){
   const bottom=(v,el)=>{const f=v.querySelector(":scope>.vf");if(f)v.insertBefore(el,f);else v.appendChild(el)};   /* „Stand“ bleibt ganz unten */
   const put=()=>{const v=document.getElementById("vw2");if(!v||off())return;
     const was=document.getElementById("u13vinst");if(was){if(was.dataset.k===sig()||was.open)return;was.remove()}
-    if(gone()||eltern()||plan()){bottom(v,low());return}
+    if(gone()||eltern()||plan()||KONTO){bottom(v,low());return}
     const hd=v.querySelector(".vh");if(!hd)return;   /* erst wenn die Ansicht da ist (nicht auf der Passwortseite) */
     const kf=document.getElementById("kzf"),at=kf&&kf.parentNode===v?kf:hd;at.insertAdjacentElement("afterend",top())};
-  new MutationObserver(put).observe(document.documentElement,{childList:true,subtree:true});put();
+  /* Spieler mit Konto am Handy: statt der langen Karte ein kurzes Fenster „hol dir die App“. „Später“: nach 7 Tagen noch einmal, höchstens dreimal. Eltern: nur die Zeile unten. */
+  const fenGeht=()=>!!(KONTO&&window.__KONTO&&dev!=="pc"&&!eltern()&&!plan());
+  const fenster=()=>{if(!fenGeht()||!window.__hnCtx||!document.querySelector("#vw2 .vh"))return;
+    const n=(pls.get("u13appw")||"").split(".").map(Number);if(n[1]>=3||n[0]&&Date.now()-n[0]<7*864e5)return;
+    const nm=((window.__hnCtx.d||{}).n||"").split(" ")[0],Z=[ZI3.teil,ZI3.plus,ZI3.haus];
+    vFenster("u13appw",(nm?"Hey "+nm+", hol":"Hol")+" dir die App",'<button type="button" class="btn vfp" data-vib style="display:none">App installieren</button>'+VSTEP[dev].slice(1).map((t,i)=>'<div class="vfz"><span>'+Z[i]+'</span><div>'+t+'</div></div>').join(""),()=>pls.set("u13appw",Date.now()+"."+((n[1]||0)+1)),wire)};
+  new MutationObserver(()=>{put();fenster()}).observe(document.documentElement,{childList:true,subtree:true});put();
 }
+const zI=(p)=>'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const ZI3={teil:zI('<path d="M12 14.500V3.500M8 7l4-3.500L16 7M7 11H5.500v9.500h13V11H17"/>'),plus:zI('<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.500v7M8.500 12h7"/>'),haus:zI('<path d="M4 11.500 12 4.500l8 7M6 10v9.500h12V10"/>'),glocke:zI('<path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4"/>')};
+/* Kurzes Fenster in der Ansicht für Spieler und Eltern. zu(): „Später“, ✕, Klick daneben. Wartet, solange ein anderes Fenster offen ist. Gibt das Fenster zurück oder null. */
+function vFenster(id,titel,html,zu,an){
+  if(document.getElementById(id)||window.__escOben&&window.__escOben())return null;
+  if(!document.getElementById("vfcss")){const s=document.createElement("style");s.id="vfcss";s.textContent='.vfz{display:flex;align-items:center;gap:14px;min-height:66px;padding:6px 0;box-sizing:border-box;border-top:1px solid var(--ln);font-size:16px;line-height:1.4}.vfz:first-of-type{border-top:0}.vfz>span{width:46px;height:46px;border-radius:12px;background:var(--acs);color:var(--bt,var(--ac));display:grid;place-items:center;flex:none}.vff{display:grid;gap:10px;margin-top:14px}.vff .btn,.vfp{width:100%;min-height:46px!important;justify-content:center;font-weight:600}.vfp{background:var(--ac)!important;border-color:var(--ac)!important;color:#fff!important;margin:0 0 6px}';document.head.appendChild(s)}
+  const o=document.createElement("div");o.id=id;o.className="qa";
+  o.innerHTML='<div class="qa-bg"></div><div class="qa-box" role="dialog" aria-modal="true" aria-labelledby="'+id+'h" tabindex="-1"><h3 id="'+id+'h">'+E(titel)+'</h3>'+html+'<div class="vff"><button type="button" class="btn" data-vfsp>Später</button></div></div>';
+  const weg=()=>{o.remove();zu()};o.addEventListener("click",(e)=>{if(e.target.closest(".qa-bg,[data-vfsp]"))weg()});
+  document.body.appendChild(o);if(an)an(o);o.querySelector(".qa-box").focus({preventScroll:true});return o}
+/* Trainer: „App auf dem Handy speichern“ aus „Erste Schritte“ (einrichtung.js) */
+window.__appFen=()=>{const dev=IOS?"ios":/Android/i.test(navigator.userAgent)?"android":"pc",Z=dev==="ios"?[ZI3.teil,ZI3.plus,ZI3.haus]:[ZI3.plus,ZI3.plus,ZI3.haus];
+  vFenster("u13appf","App auf dem Handy speichern",'<button type="button" class="btn vfp" data-vib hidden>App installieren</button>'+VSTEP[dev].slice(1).map((t,i)=>'<div class="vfz"><span>'+Z[i]+'</span><div>'+t+'</div></div>').join(""),()=>{},(o)=>{const b=o.querySelector("[data-vib]");b.hidden=!instEv;b.onclick=async()=>{const ev=instEv;if(!ev)return;instEv=null;b.hidden=true;try{await ev.prompt()}catch(e){}}})};
 if(isViewerHash&&!VS)document.addEventListener("DOMContentLoaded",viewerInstall);
 /* ---------- Benachrichtigungen (Web-Push) ----------
    Das Gerät meldet sich unter einem geheimen Pfad an (push/<mannschaft>_<64 Zeichen>), abgesichert mit dem Feedback-Schlüssel der Mannschaft.
@@ -983,8 +1141,11 @@ function viewerPush(){
     const x=pls.get("u13pushx")||"",later=/^s\d+$/.test(x)&&Date.now()-+x.slice(1)<7*864e5;   /* „Später“: Bitte erst nach 7 Tagen wieder oben */
     const st=pushApi.on()?"an":pushPerm()==="denied"?"zu":x==="1"||later||c.ro==="e"?"aus":"frage",old=document.getElementById("u13push");
     if(old&&old.dataset.st===st)return;if(old)old.remove();
+    /* Spieler mit Konto: Fenster statt Karte; die Zeile unten bleibt */
+    const fen=st==="frage"&&KONTO&&!window.__DEMO;
     const el=document.createElement("div");el.id="u13push";el.className="card";el.dataset.st=st;
-    if(st==="frage"){el.style.cssText="margin:0 0 14px;border-color:var(--ac,#2563eb)";
+    if(fen)setTimeout(()=>pFen(c),600);
+    if(st==="frage"&&!fen){el.style.cssText="margin:0 0 14px;border-color:var(--ac,#2563eb)";
       el.innerHTML='<b style="font-size:16px"><i class=sy data-sy=glocke></i> Bitte Benachrichtigungen einschalten</b><p class="note" style="margin:4px 0 8px">Dann bekommst du Bescheid, wenn es '+pushWas(c)+' gibt, auch wenn die App geschlossen ist. In den Nachrichten stehen keine Namen.</p><div class="bar"><button class="btn" data-pon style="background:var(--ac,#2563eb);color:#fff;border-color:var(--ac,#2563eb);font-weight:600;min-height:44px">Einschalten</button><button class="btn" data-plater style="min-height:44px">Später</button></div><div class="note" style="margin-top:6px">Einschalten geht auch später jederzeit: ganz unten in der App.</div><div class="note warn" data-pm></div>';
       const kf=document.getElementById("kzf");(kf&&kf.parentNode===v?kf:hd).insertAdjacentElement("afterend",el)}
     else{el.style.cssText="margin:14px 0 0";
@@ -992,6 +1153,11 @@ function viewerPush(){
         :'<div class="bar" style="align-items:center"><span style="flex:1">'+(st==="an"?"<i class=sy data-sy=glocke></i> Benachrichtigungen sind an.":"<i class=sy data-sy=glockeaus></i> Benachrichtigungen sind aus. Hier kannst du sie jederzeit einschalten.")+'</span><button class="btn" '+(st==="an"?"data-poff>Ausschalten":"data-pon>Einschalten")+'</button></div>'+(st==="an"?pwHtml(c):"")+'<div class="note warn" data-pm></div>';
       {const f=v.querySelector(":scope>.vf");if(f)v.insertBefore(el,f);else v.appendChild(el)}}
   };
+  const spaeter=()=>{pls.set("u13pushx","s"+Date.now());put()};
+  const pFen=(c)=>{const x=pls.get("u13pushx")||"";if(pushApi.on()||x&&!(/^s/.test(x)&&Date.now()-+x.slice(1)>=7*864e5))return;
+    const o=vFenster("u13pushw2","Benachrichtigungen",'<div class="vfz"><span>'+ZI3.glocke+'</span><div>'+(c.v?"Neue Videos, Aufgaben und Hinweise":"Neue Hinweise und Aufgaben")+' direkt aufs Handy</div></div><div class="note warn" data-pm></div><button type="button" class="btn vfp" data-vfan style="margin-top:12px">Einschalten</button>',spaeter);
+    if(!o){if(!document.getElementById("u13pushw2"))setTimeout(()=>pFen(c),1500);return}
+    const b=o.querySelector("[data-vfan]");b.onclick=async()=>{b.disabled=true;let r;try{r=await pushApi.enable(ctx()||c)}catch(x){r="fehler"}if(r==="ok"){o.remove();put();return}o.querySelector("[data-pm]").textContent=pushMsg(r);b.disabled=false}};
   document.addEventListener("click",async(e)=>{const t=e.target.closest&&e.target.closest("#u13push button");if(!t)return;const c=ctx();if(!c)return;
     if(t.hasAttribute("data-plater")){pls.set("u13pushx","s"+Date.now());put();return}
     t.disabled=true;
@@ -1095,4 +1261,4 @@ if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.pro
   setInterval(tick,250);
   document.addEventListener("click",()=>{setTimeout(tick,60)},true);
 })();
-/*v:b602218d8d76*/
+/*v:4ee0e99c7666*/
