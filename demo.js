@@ -436,16 +436,16 @@ const SEED={},BWTG=["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalte
     ids.forEach((pid,j)=>{if((t.spieler||{})[pid]!=="x")return;const n=(i+j)%3;if(n===0)return;taps[pid]=[[ts+j*6e4,n===1?1:-1,BWTG[(i+j)%BWTG.length]]];if(j%4===0)amp[pid]=[["g","y","r"][(i+j)%3],ts]});
     put(tid+"__tipps/"+t.id+"_demo",{id:t.id+"_demo",tid:t.id,datum:t.datum,vk:"demo",taps,amp})});
   /* Größe/Gewicht, Einschätzungen, Gespräche (entw.js, gespraeche.js) und Aufstellungen für die Positionen im Profil. Eigener Zufall, damit alles davor gleich bleibt */
-  {let sd=77;const Q=()=>(sd=(sd*16807)%2147483647)/2147483647,mo=(n)=>{const x=new Date(+TODAY.slice(0,4),+TODAY.slice(5,7)-1-n,15,12);return x.getFullYear()+"-"+pad(x.getMonth()+1)},M=[8,6,4,2,0].map(mo),kl=(v)=>Math.max(3,Math.min(9,v));
+  {let sd=77;const Q=()=>(sd=(sd*16807)%2147483647)/2147483647,mo=(n)=>{const x=new Date(+TODAY.slice(0,4),+TODAY.slice(5,7)-1-n,15,12);return x.getFullYear()+"-"+pad(x.getMonth()+1)},M=[8,6,4,2,0].map(mo),AT=Date.parse(TODAY+"T00:00:00")-3*864e5,kl=(v)=>Math.max(3,Math.min(9,v));
     ids.forEach((pid,i)=>{const o={id:"ew_"+pid,pid,art:"entw",sichtbar:false,m:{},t:{},s:{}};let g=142+Math.floor(Q()*22),w=g-107-Q()*8;const f=34+Math.floor((g-140)/4),zu=i%6===1?2.4:.4+Q()*1.1;
-      M.forEach((m,j)=>{o.m[m]={g:Math.round(g),w:Math.round(w*2)/2,s:Math.round((f+j*.4)*2)/2,at:j+1,von:j%2?"s":"t"};g+=zu;w+=zu*.75});
+      M.forEach((m,j)=>{if(i!==7||j<3)o.m[m]={g:Math.round(g),w:Math.round(w*2)/2,s:Math.round((f+j*.4)*2)/2,at:j===4&&i%4!==1?AT+i:j+1,von:j%2?"s":"t"};g+=zu;w+=zu*.75});
       const t=[0,0,0,0,0,0].map(()=>4+Math.floor(Q()*4)),e=t.map((v)=>kl(v+Math.floor(Q()*3)-1));
-      [0,2,4].forEach((j)=>{o.t[M[j]]={v:t.slice(),at:j+1,von:""};if(i%5!==4&&!(i===1&&j===4))o.s[M[j]]={v:e.slice(),at:j+1};for(let q=0;q<(i===2?5:2);q++){const a=i===2?q:Math.floor(Q()*6),b=Math.floor(Q()*6);t[a]=kl(t[a]+(i%7===3?-1:1));e[b]=kl(e[b]+(Q()<.7?1:-1))}});
+      [0,2,4].forEach((j)=>{o.t[M[j]]={v:t.slice(),at:j+1,von:""};if(i%5!==4&&!(i===1&&j===4)&&!(i===6&&j))o.s[M[j]]={v:e.slice(),at:j===4?AT+i:j+1};for(let q=0;q<(i===2?5:2);q++){const a=i===2?q:Math.floor(Q()*6),b=Math.floor(Q()*6);t[a]=kl(t[a]+(i%7===3?-1:1));e[b]=kl(e[b]+(Q()<.7?1:-1))}});
       put(tid+"__notes/"+o.id,o)});
     [[2,70,"b","Fühlt sich auf der Außenbahn noch nicht wohl. Wir probieren es innen.","Nach vier Spielen noch einmal sprechen"],[4,24,"e","Fahrgemeinschaft am Freitag geklärt.",""]].forEach((x,i)=>put(tid+"__notes/gs_d"+i,{id:"gs_d"+i,pid:ids[x[0]],art:"gesp",sichtbar:false,datum:addD(TODAY,-x[1]),mit:x[2],text:x[3],verein:x[4],autor:"Max Mustermann"}));
     const XY=[[500,900],[250,670],[500,670],[750,670],[250,395],[500,395],[750,395],[333,120],[667,120]];
     [...store.entries()].filter(([k,g])=>k.indexOf(tid+"__games/")===0&&g.datum<TODAY&&g.dauer===DAUER.d).slice(-9).forEach(([,g],n)=>{const k=ids.filter((i)=>((g.spieler||{})[i]||{}).status==="k"),r=k.filter((i)=>i!==ids[0]);for(let q=0;q<(n>>1)%3;q++)r.push(r.shift());put(tid+"__spieltag/"+g.id,{a:{f:"1-3-3-2",s:XY.map((c,i)=>({id:(i?r[i-1]:k.includes(ids[0])&&ids[0])||null,x:c[0],y:c[1]})),x:[]},ts:1})});
-    cfg.befr={mon:[1,4,8,11],akt:{mo:TODAY.slice(0,7),bis:addD(TODAY,9),at:Date.parse(TODAY+"T08:00:00")},frei:true}}
+    cfg.befr={mon:[1,4,8,11],was:["m","s"],akt:{mo:TODAY.slice(0,7),bis:addD(TODAY,9),at:AT},frei:true}}
   put(tid+"__config/main",cfg);
 });
 
