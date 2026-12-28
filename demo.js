@@ -439,8 +439,8 @@ const SEED={},BWTG=["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalte
   {let sd=77;const Q=()=>(sd=(sd*16807)%2147483647)/2147483647,mo=(n)=>{const x=new Date(+TODAY.slice(0,4),+TODAY.slice(5,7)-1-n,15,12);return x.getFullYear()+"-"+pad(x.getMonth()+1)},M=[8,6,4,2,0].map(mo),AT=Date.parse(TODAY+"T00:00:00")-3*864e5,kl=(v)=>Math.max(3,Math.min(9,v));
     ids.forEach((pid,i)=>{const o={id:"ew_"+pid,pid,art:"entw",sichtbar:false,m:{},t:{},s:{}};let g=142+Math.floor(Q()*22),w=g-107-Q()*8;const f=34+Math.floor((g-140)/4),zu=i%6===1?2.4:.4+Q()*1.1;
       M.forEach((m,j)=>{if(i!==7||j<3)o.m[m]={g:Math.round(g),w:Math.round(w*2)/2,s:Math.round((f+j*.4)*2)/2,at:j===4&&i%4!==1?AT+i:j+1,von:j%2?"s":"t"};g+=zu;w+=zu*.75});
-      const t=[0,0,0,0,0,0].map(()=>4+Math.floor(Q()*4)),e=t.map((v)=>kl(v+Math.floor(Q()*3)-1));
-      [0,2,4].forEach((j)=>{o.t[M[j]]={v:t.slice(),at:j+1,von:""};if(i%5!==4&&!(i===1&&j===4)&&!(i===6&&j))o.s[M[j]]={v:e.slice(),at:j===4?AT+i:j+1};for(let q=0;q<(i===2?5:2);q++){const a=i===2?q:Math.floor(Q()*6),b=Math.floor(Q()*6);t[a]=kl(t[a]+(i%7===3?-1:1));e[b]=kl(e[b]+(Q()<.7?1:-1))}});
+      const tw=(pl[i]||{}).torwart?{tw:1}:{},t=[0,0,0,0,0,0].map(()=>4+Math.floor(Q()*4)),e=t.map((v)=>kl(v+Math.floor(Q()*3)-1));
+      [0,2,4].forEach((j)=>{o.t[M[j]]={v:t.slice(),at:j+1,von:"",...tw};if(i%5!==4&&!(i===1&&j===4)&&!(i===6&&j))o.s[M[j]]={v:e.slice(),at:j===4?AT+i:j+1,...tw};for(let q=0;q<(i===2?5:2);q++){const a=i===2?q:Math.floor(Q()*6),b=Math.floor(Q()*6);t[a]=kl(t[a]+(i%7===3?-1:1));e[b]=kl(e[b]+(Q()<.7?1:-1))}});
       put(tid+"__notes/"+o.id,o)});
     [[2,70,"b","Fühlt sich auf der Außenbahn noch nicht wohl. Wir probieren es innen.","Nach vier Spielen noch einmal sprechen"],[4,24,"e","Fahrgemeinschaft am Freitag geklärt.",""]].forEach((x,i)=>put(tid+"__notes/gs_d"+i,{id:"gs_d"+i,pid:ids[x[0]],art:"gesp",sichtbar:false,datum:addD(TODAY,-x[1]),mit:x[2],text:x[3],verein:x[4],autor:"Max Mustermann"}));
     const XY=[[500,900],[250,670],[500,670],[750,670],[250,395],[500,395],[750,395],[333,120],[667,120]];
