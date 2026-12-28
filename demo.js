@@ -197,10 +197,15 @@ TEAMS.forEach(([tid,name],ti)=>{
     ids.forEach((id)=>{const r=R(),z=Math.round(dau*(.5+R()*.5));if(LV&&id===LV&&d>=LVD)sp[id]={status:"v",minuten:0};else if(past)sp[id]=r<.86?{status:"k",minuten:z}:{status:"t",minuten:0};if(past&&r<.86&&sp[id].status==="k"){gmin+=z;gzahl++}});
     const to=past&&!klein?pick([1,1,2,2,3,3,4,5]):null,gg=past&&!klein?pick([[0,0,1,1,2,2,3],[0,1,1,2,2,3,3],[1,1,2,2,3,3,4]][ti%3]):null;if(past&&!klein)gl.push([d,to,gg]);   /* F- und G-Jugend: Spiele ohne Wertung, keine Ergebnisse */
     put(tid+"__games/g"+(i+1),{id:"g"+(i+1),nr:i+1,datum:d,art:klein?"Spielefest":"Meisterschaft",dauer:klein?42:dau,form,gewichtet:!klein,spielerzahl:nF,gegner:pick(CL),ha:klein?"":aus?"A":"H",tore:to,gt:gg,wertung:!klein,spieler:klein?festZeit(sp):sp,...(klein?{fest:{f:2,k:3,r:7,m:6,tw:/^g/.test(tid)?"ohne":"wechselt",mz:past,te:1,tz:{},sp:[]}}:{})})});
+  /* Kommende Spiele: Treffen 45 Minuten vor dem Anstoß, für die nächsten zwei steht der Kader */
+  if(!klein){let nk=0;tage.forEach(([d,aus],i)=>{if(d<TODAY)return;const g=store.get(tid+"__games/g"+(i+1)),[h,m]=anstoss(tid).split(":").map(Number),x=h*60+m-45;
+    if(g&&nk++<2)put(tid+"__games/g"+(i+1),{...g,spieler:Object.fromEntries(ids.map((id,k)=>[id,{status:LV&&id===LV&&d>=LVD?"v":k===5+nk?"t":"k",minuten:0}]))});
+    put(tid+"__events/eg"+(i+1),{id:"eg"+(i+1),datum:d,typ:"Meisterschaft",gegner:g.gegner,ha:g.ha,spielId:g.id,treffen:String(x/60|0).padStart(2,"0")+":"+String(x%60).padStart(2,"0"),beginn:anstoss(tid),ort:"",eltern:true})})}
   /* Termine für die nächsten elf Wochen, damit die Demo zu jeder Jahreszeit gefüllt ist (Auswertungen zählen trotzdem nur bis heute) */
   {const END=addD(TODAY,77);let n=0;
    for(let d=TODAY;d<=END;d=addD(d,1)){const u=einheit(tid,d);if(!u)continue;
-     put(tid+"__trainings/tf"+(n++),{id:"tf"+(n-1),datum:d,spieler:LV?{[LV]:"v"}:{}});
+     const da={};if(d===TODAY)ids.forEach((p,i)=>{da[p]=i===7?"e":"x"});if(LV)da[LV]="v";   /* heute schon eingetragen, wer da ist */
+     put(tid+"__trainings/tf"+(n++),{id:"tf"+(n-1),datum:d,spieler:da});
      put(tid+"__events/et"+n,{id:"et"+n,datum:d,typ:"Training",trainId:"tf"+(n-1),schwerpunkt:SPT[n%SPT.length],detail:n%2?"Rondo 5 gegen 2, danach Spielform 6 gegen 6":"",ctask:n%3?"":"Torwarttraining",beginn:u[2],ende:u[3],ort:ORT[u[0]],eltern:true})}
    [[19,"Termin","Trainersitzung","20:00",false],[32,"Teamevent","Bowlingabend","18:00",true],[46,"Termin","Mannschaftsfoto","17:00",true],[61,"Termin","Infoabend zur neuen Saison","19:00",true]].map((e)=>[WERKTAG(addD(TODAY,e[0])),...e.slice(1)]).forEach((e,i)=>{if(e[0]>TODAY)put(tid+"__events/ef"+i,{id:"ef"+i,datum:e[0],typ:e[1],titel:e[2],zeit:e[3],ort:e[4]?"Vereinsheim Musterstadt":"",eltern:e[4]})})}
   {const bet=moegl?da/moegl:0,zt=gzahl?gmin/gzahl/dau:0;put(tid+"__vstat/main",{tid,ak:TEAMS[ti][2],n:cnt,tr:alt.length,sp:tage.filter((x)=>x[0]<TODAY).length,bet,betl:bet,zeit:zt,min:Math.round(zt*dau),low:ri(0,2),lt:alt[alt.length-1]||null,ls:gl.length?gl.sort().slice(-1)[0][0]:null,naechste:[],fbet:bet>.9?4:bet>.8?3:2,fzeit:zt>.7?4:zt>.6?3:2,form:gl.slice().sort((x,y)=>y[0].localeCompare(x[0])).slice(0,5).map((g)=>g[1]>g[2]?"S":g[1]<g[2]?"N":"U").join(""),at:new Date().toISOString(),upd:new Date().toISOString()})}
@@ -211,15 +216,15 @@ TEAMS.forEach(([tid,name],ti)=>{
   /* gespieltes Turnier: unter Spiele steht die Platzierung */
   {let d=addD(TODAY,-15);while(dow(d)!==6)d=addD(d,-1);
    put(tid+"__games/gtp",{id:"gtp",nr:61,datum:d,art:"Hallenturnier",dauer:36,form,gewichtet:false,spielerzahl:nF,gegner:"Winterturnier Beispieldorf",ha:"",tore:/^[fg]/.test(tid)?null:3,gt:/^[fg]/.test(tid)?null:3,wertung:!/^[fg]/.test(tid),spieler:{},tu:{sp:[{g:CL[3],z:"10:00",t:2,gt:1},{g:CL[4],z:"10:36",t:0,gt:0},{g:CL[5],z:"11:24",t:1,gt:2}],mo:"dabei",min:12,pl:/^[fg]/.test(tid)?null:"3/4"}})}
-  put(tid+"__events/e1",{id:"e1",datum:WERKTAG(addD(TODAY,6)),typ:"Termin",titel:"Elternabend",zeit:"19:00",ort:"Vereinsheim Musterstadt",eltern:true});
+  put(tid+"__events/e1",{id:"e1",datum:WERKTAG(addD(TODAY,6)),typ:"Termin",titel:"Elternabend",beginn:"19:00",ort:"Vereinsheim Musterstadt",eltern:true});
   put(tid+"__events/e2",{id:"e2",datum:WERKTAG(addD(TODAY,9)),typ:"Termin",titel:"Trainersitzung",zeit:"20:00",eltern:false});
   put(tid+"__events/e3",{id:"e3",datum:WERKTAG(addD(TODAY,3)),typ:"Teamevent",titel:"Kinoabend",treffen:"17:45",beginn:"18:00",ende:"20:30",ort:"Kino Musterstadt",detail:"Eintritt 8 € bitte passend mitbringen.\nAbholung 20:30 Uhr am Kino.",eltern:true});
-  put(tid+"__dienste/d1",{id:"d1",art:"Materialdienst",datum:MON,bis:addD(MON,6),label:"Gruppe 1",spieler:ids.slice(0,2)});
-  /* Dienst der Woche für den Konto-Spieler (ids[1]): gelber Kasten oben in der Spieler-/Eltern-Ansicht */
-  put(tid+"__dienste/d2",{id:"d2",art:"Obst & Gemüse",datum:addD(MON,6),bis:null,label:"",spielText:"",spieler:[ids[1]]});
-  /* Leibchendienst heute: erscheint an Trainingstagen in der Startseiten-Karte „Training heute“ */
-  put(tid+"__dienste/d4",{id:"d4",art:"Leibchen",datum:TODAY,bis:null,label:"",spielText:"",spieler:[ids[3]]});
-  if(addD(MON,5)>=TODAY)put(tid+"__dienste/d3",{id:"d3",art:"Leibchen",datum:addD(MON,5),bis:null,label:"",spielText:"",spieler:[ids[1]]});
+  /* Dienste: Material wechselt jede Woche (diese Woche Gruppe 1 mit dem Konto-Spieler ids[1]), Leibchen heute und bei jedem ersten Training der Woche, Obst & Gemüse bei jedem Spiel */
+  {const n=ids.length,GR=[ids.slice(0,Math.ceil(n/3)),ids.slice(Math.ceil(n/3),Math.ceil(2*n/3)),ids.slice(Math.ceil(2*n/3))];
+   for(let w=-6;w<=9;w++){const m=addD(MON,7*w),g=((w%3)+3)%3;put(tid+"__dienste/d1"+(w?"w"+(w+6):""),{id:"d1"+(w?"w"+(w+6):""),art:"Materialdienst",datum:m,bis:addD(m,6),label:"Gruppe "+(g+1),spieler:GR[g]});
+     let t=m;while(t<=addD(m,6)&&!einheit(tid,t))t=addD(t,1);if(w&&t<=addD(m,6))put(tid+"__dienste/dl"+(w+6),{id:"dl"+(w+6),art:"Leibchen",datum:t,bis:null,label:"",spielText:"",spieler:[ids[(w+9)%n]]})}
+   put(tid+"__dienste/d4",{id:"d4",art:"Leibchen",datum:TODAY,bis:null,label:"",spielText:"",spieler:[ids[3]]});
+   let k=0;tage.filter((x)=>x[0]>=addD(TODAY,-42)).map((x)=>x[0]).sort().forEach((d)=>{const o=d>=TODAY?k++:-1;put(tid+"__dienste/do"+d.replace(/-/g,""),{id:"do"+d.replace(/-/g,""),art:"Obst & Gemüse",datum:d,bis:null,label:"",spielText:"",spieler:[ids[o===0?0:o===1?1:(+d.slice(8)+3)%n]]})})}
   put(tid+"__todos/t1",{id:"t1",typ:"todo",text:"Bälle aufpumpen",datum:addD(TODAY,3),wer:"Max Mustermann",done:false});
   put(tid+"__todos/t2",{id:"t2",typ:"todo",text:"Trikots abholen",datum:null,wer:null,done:true});
   put(tid+"__notes/n1",{id:"n1",pid:ids[1],datum:addD(TODAY,-10),art:"beobachtung",kategorie:"Allgemein",text:"Sehr aufmerksam, setzt Hinweise sofort um.",sichtbar:false});
@@ -281,7 +286,7 @@ TEAMS.forEach(([tid,name],ti)=>{
       const past=g.datum<TODAY,h=g.ha==="H",f={id:"DG"+tid+i,d:g.datum,z:anstoss(tid),wett:liga?AK[0]:"Spielfest",alt:AK[1],heim:h?own:g.gegner,gast:h?g.gegner:own,st:"",ht:null,gt:null,ort:"Sportanlage Musterstadt, Beispielweg 1, 12345 Musterstadt",ortUrl:"",h};
       if(past){f.ht=h?g.tore:g.gt;f.gt=h?g.gt:g.tore;g.fd=f.id}
       else{const k=fut.indexOf(g);
-        if(k===0){g.fd=f.id;f.z="11:00"}                 /* verknüpft, Anstoß wird still ergänzt */
+        if(k===0)g.fd=f.id;                 /* verknüpft, der Ort wird still ergänzt */
         else if(k===1){/* unverknüpft, gleicher Tag und Gegner: wird still verbunden */}
         else if(k===2&&tid==="d1"){g.fd=f.id;f.d=addD(g.datum,1);f.z="11:00"}   /* verlegt: App fragt */
         else if(k===3&&tid==="d1"){const o=NAMES.find((n)=>n!==g.gegner&&n!==NAMES[0]&&n!==own);f.heim=h?own:o;f.gast=h?o:own}  /* gleicher Tag, anderer Gegner: App fragt */}
@@ -430,6 +435,9 @@ const SEED={},BWTG=["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalte
   /* Zusagen für den Kinoabend in 3 Tagen (Treffen 17:45). Sein Platz am Tag ist 0 oder 1, je nachdem, ob an dem Tag auch Training ist: beide eintragen, es zählt nur der passende. */
   {const kd=WERKTAG(addD(TODAY,3)),kv=new Date(+kd.slice(0,4),+kd.slice(5,7)-1,+kd.slice(8,10),17,45).getTime();
     [0,1,2,3,5,8].forEach((i)=>[0,1].forEach((n)=>put("kabm/dzu"+i+"_"+n,{tid,pid:ids[i],k:"d"+kd.replace(/-/g,"")+"_"+n,von:kv,st:"zu",grund:"",name:i%2?"Elternteil von "+nm(i):nm(i)})))}
+  /* … dazu das nächste Spiel (Treffen) und der Elternabend, damit die Karte „Zusagen“ gefüllt ist */
+  {const zs=(d,z,L)=>L.forEach(([i,st,g])=>(st==="ab"?[0]:[0,1]).forEach((n)=>put("kabm/dz"+d.slice(5).replace("-","")+i+"_"+n,{tid,pid:ids[i],k:"d"+d.replace(/-/g,"")+"_"+n,von:Date.parse(d+"T"+z+":00"),st,grund:g||"",name:i%2?"Elternteil von "+nm(i):nm(i)}))),sp=[...store.entries()].filter(([k,e])=>k.indexOf(tid+"__events/eg")===0&&e.datum>TODAY).map((x)=>x[1]).sort((a,b)=>a.datum.localeCompare(b.datum))[0];
+    if(sp)zs(sp.datum,sp.treffen,[[0,"zu"],[1,"zu"],[2,"zu"],[3,"zu"],[4,"zu"],[6,"zu"],[7,"zu"],[9,"zu"],[5,"ab","Familienfeier"]]);zs(WERKTAG(addD(TODAY,6)),"19:00",[[0,"zu"],[3,"zu"],[4,"zu"],[8,"zu"]])}
   if(KONTO){const p=pl[1];put("kverkn/"+tid+"~"+p.id+"~"+mkey(EMAIL),{tid,pid:p.id,email:EMAIL,rolle:KONTO.konto,name:KONTO.konto==="spieler"?p.vorname:"Demo-Elternteil",pn:p.vorname+" "+p.name,at:addD(TODAY,-14)+"T18:00:00.000Z",...(KONTO.zw?{zw:KONTO.zw}:{})});S.konto=p.id}
   /* Training bewerten: Tipps der letzten Trainings */
   [...store.entries()].filter(([k,t])=>k.indexOf(tid+"__trainings/t")===0&&/^t\d$/.test(t.id)).forEach(([,t],i)=>{const taps={},amp={},ts=Date.parse(t.datum+"T18:00:00");
@@ -449,8 +457,6 @@ const SEED={},BWTG=["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalte
       const PO=["TW","AV","IV","AV","AM","ZM","AM","ST","ST"],setP=(id,q)=>{const e=(g.spieler||{})[id];if(e&&e.status==="k"&&e.minuten>0)e.pos={[q]:e.minuten}};auf.forEach((q,i)=>q.id&&setP(q.id,PO[i]));r.slice(8).forEach((id,j)=>setP(id,["ZM","AV","ST","IV"][j%4]));put(tid+"__games/"+g.id,g)});
     /* Nächstes Spiel: Spieltag fertig vorbereitet (Aufstellung, Ansprache, Aufgaben, Skizze) */
     {const g=[...store.entries()].filter(([k,g])=>k.indexOf(tid+"__games/")===0&&g.datum>=TODAY&&g.dauer===DAUER.d).map(([,g])=>g).sort((a,b)=>a.datum.localeCompare(b.datum))[0],w=ids.slice(-2),k=ids.filter((i)=>w.indexOf(i)<0);
-     /* Treffen steht schon fest, Anstoß und Ort ergänzt der Spielplan */
-     if(g)put(tid+"__events/ev"+g.id,{id:"ev"+g.id,datum:g.datum,bis:null,typ:g.art,gegner:g.gegner||"",ha:g.ha||"",spielId:g.id,eltern:true,treffen:"10:00"});
      if(g)put(tid+"__spieltag/"+g.id,{a:{f:"1-3-3-2",s:XY.map((c,i)=>({id:k[i]||null,x:c[0],y:c[1]})),x:w,r:{[w[0]]:"v",[w[1]]:"t"}},t:{an:"• Früh stören und Bälle erobern\n• Mutig ins Eins gegen eins gehen",st:"• Ecke links: kurz spielen\n• Freistoß: zweiter Pfosten",so:"• Alle spielen mindestens eine Halbzeit"},i:{[k[1]]:"Bei Ballbesitz mit nach vorne gehen",[k[5]]:"Immer anspielbar sein",[k[7]]:"Den Torwart anlaufen"},
       k:[{n:"Ecke links",tx:"Kurz spielen, dann flach in die Mitte",s:[{k:0,p:[60,80],n:"6"},{k:0,p:[250,190],n:"5"},{k:0,p:[520,330],n:"8"},{k:1,p:[430,210]},{k:1,p:[560,170]},{k:2,p:[500,60]},{c:0,w:2,p:[95,100,150,130,215,170]},{c:1,w:2,p:[285,205,380,260,485,315]}]}],ts:1})}
     cfg.befr={mon:[1,4,8,11],was:["m","s"],akt:{mo:TODAY.slice(0,7),bis:addD(TODAY,9),at:AT},frei:true}}
