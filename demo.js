@@ -444,7 +444,15 @@ const SEED={},BWTG=["Einsatz","Technik","Zweikampf","Spielintelligenz","Verhalte
       put(tid+"__notes/"+o.id,o)});
     [[2,70,"b","Fühlt sich auf der Außenbahn noch nicht wohl. Wir probieren es innen.","Nach vier Spielen noch einmal sprechen"],[4,24,"e","Fahrgemeinschaft am Freitag geklärt.",""]].forEach((x,i)=>put(tid+"__notes/gs_d"+i,{id:"gs_d"+i,pid:ids[x[0]],art:"gesp",sichtbar:false,datum:addD(TODAY,-x[1]),mit:x[2],text:x[3],verein:x[4],autor:"Max Mustermann"}));
     const XY=[[500,900],[250,670],[500,670],[750,670],[250,395],[500,395],[750,395],[333,120],[667,120]];
-    [...store.entries()].filter(([k,g])=>k.indexOf(tid+"__games/")===0&&g.datum<TODAY&&g.dauer===DAUER.d).slice(-9).forEach(([,g],n)=>{const k=ids.filter((i)=>((g.spieler||{})[i]||{}).status==="k"),r=k.filter((i)=>i!==ids[0]);for(let q=0;q<(n>>1)%3;q++)r.push(r.shift());put(tid+"__spieltag/"+g.id,{a:{f:"1-3-3-2",s:XY.map((c,i)=>({id:(i?r[i-1]:k.includes(ids[0])&&ids[0])||null,x:c[0],y:c[1]})),x:[]},ts:1})});
+    [...store.entries()].filter(([k,g])=>k.indexOf(tid+"__games/")===0&&g.datum<TODAY&&g.dauer===DAUER.d).slice(-9).forEach(([,g],n)=>{const k=ids.filter((i)=>((g.spieler||{})[i]||{}).status==="k"),r=k.filter((i)=>i!==ids[0]);for(let q=0;q<(n>>1)%3;q++)r.push(r.shift());const auf=XY.map((c,i)=>({id:(i?r[i-1]:k.includes(ids[0])&&ids[0])||null,x:c[0],y:c[1]}));put(tid+"__spieltag/"+g.id,{a:{f:"1-3-3-2",s:auf,x:[]},...(n===8?{t:{an:"• Mutig nach vorne spielen",st:"• Ecke von links: kurz auf den Rückraum\n• Abstoß flach auf den freien Mann"}}:{}),ts:1});
+      /* gespielte Positionen mit Minuten, wie nach der Live-Spielzeit */
+      const PO=["TW","AV","IV","AV","AM","ZM","AM","ST","ST"],setP=(id,q)=>{const e=(g.spieler||{})[id];if(e&&e.status==="k"&&e.minuten>0)e.pos={[q]:e.minuten}};auf.forEach((q,i)=>q.id&&setP(q.id,PO[i]));r.slice(8).forEach((id,j)=>setP(id,["ZM","AV","ST","IV"][j%4]));put(tid+"__games/"+g.id,g)});
+    /* Nächstes Spiel: Spieltag fertig vorbereitet (Aufstellung, Ansprache, Aufgaben, Skizze) */
+    {const g=[...store.entries()].filter(([k,g])=>k.indexOf(tid+"__games/")===0&&g.datum>=TODAY&&g.dauer===DAUER.d).map(([,g])=>g).sort((a,b)=>a.datum.localeCompare(b.datum))[0],w=ids.slice(-2),k=ids.filter((i)=>w.indexOf(i)<0);
+     /* Treffen steht schon fest, Anstoß und Ort ergänzt der Spielplan */
+     if(g)put(tid+"__events/ev"+g.id,{id:"ev"+g.id,datum:g.datum,bis:null,typ:g.art,gegner:g.gegner||"",ha:g.ha||"",spielId:g.id,eltern:true,treffen:"10:00"});
+     if(g)put(tid+"__spieltag/"+g.id,{a:{f:"1-3-3-2",s:XY.map((c,i)=>({id:k[i]||null,x:c[0],y:c[1]})),x:w,r:{[w[0]]:"v",[w[1]]:"t"}},t:{an:"• Früh stören und Bälle erobern\n• Mutig ins Eins gegen eins gehen",st:"• Ecke links: kurz spielen\n• Freistoß: zweiter Pfosten",so:"• Alle spielen mindestens eine Halbzeit"},i:{[k[1]]:"Bei Ballbesitz mit nach vorne gehen",[k[5]]:"Immer anspielbar sein",[k[7]]:"Den Torwart anlaufen"},
+      k:[{n:"Ecke links",tx:"Kurz spielen, dann flach in die Mitte",s:[{k:0,p:[60,80],n:"6"},{k:0,p:[250,190],n:"5"},{k:0,p:[520,330],n:"8"},{k:1,p:[430,210]},{k:1,p:[560,170]},{k:2,p:[500,60]},{c:0,w:2,p:[95,100,150,130,215,170]},{c:1,w:2,p:[285,205,380,260,485,315]}]}],ts:1})}
     cfg.befr={mon:[1,4,8,11],was:["m","s"],akt:{mo:TODAY.slice(0,7),bis:addD(TODAY,9),at:AT},frei:true}}
   put(tid+"__config/main",cfg);
 });
