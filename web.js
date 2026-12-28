@@ -92,7 +92,11 @@ function nativeSave(o){
 }
 
 /* ---------- Öffentliche Link-Fächer lesen (ohne Anmeldung, ohne Firebase-Bibliothek) ---------- */
+/* Allererstes Öffnen: der Gerätespeicher (sw.js) ist noch nicht aktiv. Sobald er läuft, die Fächer noch einmal holen, damit der Link ab dem zweiten Öffnen auch ohne Netz geht. */
+const gelesen=new Set();let ersteP=null;
+const erstMerken=()=>{const SW=navigator.serviceWorker;if(ersteP||!SW||!SW.addEventListener||SW.controller||VS)return;ersteP=1;SW.addEventListener("controllerchange",()=>{gelesen.forEach((id)=>{restDoc(id).catch(()=>{})})},{once:true})};
 async function restDoc(id){
+  gelesen.add(id);
   const url="https://firestore.googleapis.com/v1/projects/"+encodeURIComponent(CFG.projectId)+"/databases/(default)/documents/pub/"+encodeURIComponent(id)+"?key="+encodeURIComponent(CFG.apiKey);
   const r=await fetch(url);
   if(r.status===404)return null;
@@ -166,7 +170,8 @@ window.__webFile=(fid)=>{const tt=String(window.__KTID||TQ).toLowerCase().replac
 window.__webSnap=async function(pid){
   if(!cfgOk())throw new Error("config");
   const sp=String(pid).split("~"),tt=(sp.length>1?sp[0]:(window.__KTID||TQ)).toLowerCase().replace(/[^a-z0-9]/g,""),pp=sp.length>1?sp[1]:String(pid);
-  const x=XIDS.indexOf(pp)>=0,b=await restBlob((x?"x_":"p_")+tt+"_"+pp),bg=await restDoc("bg_"+tt),s={p:{},x:{}};
+  const x=XIDS.indexOf(pp)>=0,[b,bg]=await Promise.all([restBlob((x?"x_":"p_")+tt+"_"+pp),restDoc("bg_"+tt).catch(()=>null)]),s={p:{},x:{}};
+  erstMerken();
   if(b)(x?s.x:s.p)[pid]=b;
   if(bg)s.bg={L:bg.L||"",D:bg.D||"",i:bg.i||""};
   return s;
@@ -229,7 +234,7 @@ const CSS='#u13login{position:fixed;inset:0;z-index:9999;overflow:auto;overscrol
 +'#u13login:not(.an) .lc{min-height:0;max-width:460px;margin:max(24px,8vh) auto;padding:32px;background:var(--f);border-radius:28px;box-shadow:inset 0 0 0 1px var(--l)}#u13login:not(.an) :is(input,button:not(.pr,.ln)){background:var(--bg,#F2F5FA)}}'
 +'@media(min-width:700px) and (min-height:760px){#u13login.an{background-image:radial-gradient(circle at 50% 50%,var(--bg,#F2F5FA) 348px,var(--fl) 349px,var(--fl) 350px,transparent 351px)}#u13login.an>.feldq{display:block;position:fixed;inset:0;width:100%;height:100%;z-index:0}#u13login.an>.kreis{position:fixed;left:50%;top:50%;width:700px;height:700px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid var(--fl);background:var(--bg,#F2F5FA)}#u13login.an .lc{z-index:1}}'
 +'@media(min-width:700px) and (min-height:760px) and (orientation:portrait){#u13login.an>.feldq{display:none}#u13login.an>.feld{display:block;position:fixed;inset:0;width:100%;height:100%}}'
-+'#u13login .ivc{display:flex;align-items:center;gap:10px;padding:8px 2px;font-size:16px;cursor:pointer}#u13login .ivc input,#u13login input[type=checkbox]:not([id=lsh],[data-r],[data-t],[data-alle],#ivs){width:20px;height:20px;min-height:0;margin:0;flex:none;box-shadow:none}'
++'#u13login input[type=checkbox]:not([id=lsh],[data-r],[data-t],[data-alle],#ivs){width:20px;height:20px;min-height:0;margin:0;flex:none;box-shadow:none}'
 +'#u13login .iv0{font-size:22px;font-weight:700;letter-spacing:-.01em;margin:0 0 2px}#u13login .ivh{font-weight:600;margin:18px 0 8px}#u13login label.ivh{display:block}#u13login .ivh small{font-weight:400;color:var(--m);font-size:13px}'
 +'#u13login .ivk{display:flex;flex-wrap:wrap;gap:8px}#u13login .ivk label{position:relative;display:block;cursor:pointer}#u13login .ivk input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}'
 +'#u13login .ivk span{display:flex;align-items:center;justify-content:center;min-height:44px;padding:0 15px;border-radius:99px;background:var(--f);border:1px solid var(--l);font-weight:500}#u13login .ivk.t span{min-width:54px;padding:0 10px}#u13login .ivk input:checked+span{background:var(--p);border-color:var(--p);color:#fff;font-weight:700}#u13login .ivk input:focus-visible+span{outline:2px solid var(--p);outline-offset:2px}'
@@ -260,10 +265,6 @@ function overlay(html,art){
 }
 const hideOverlay=()=>{if(ov){ov.remove();ov=null}};
 function showSetup(){overlay('<div class="ms er">Die Verbindung zu Firebase ist noch nicht eingerichtet.</div><p class="sb">Bitte die Datei <b>firebase-config.js</b> mit den Werten aus dem Firebase-Projekt ausfüllen (siehe Anleitung) und die Dateien erneut hochladen.</p>')}
-function showDenied(email){
-  const o=overlay('<div class="ms er">Dieses Konto ist nicht freigegeben.</div><p class="sb">Angemeldet als <b>'+E(email)+'</b>. Zugriff haben nur Personen, die der Besitzer unter Einstellungen → Mannschaft → „Zugang zur App“ freigegeben hat.</p><button id="u13so">Abmelden</button>');
-  o.querySelector("#u13so").onclick=()=>signOutClean();
-}
 const anHk=anSvg('<path d="m5 12.500 4.500 4.500L19 7.500"/>',16,3.2);
 /* Mit Einladung hier (Verein, Spieler oder Mannschaft): Die meisten brauchen zuerst ein Konto */
 const anEinl=()=>!!(einKey()||kKey("vsp",SPKEY)||kKey("vmt",MTKEY));
@@ -299,6 +300,7 @@ const anLs=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?
 const anGeteilt=()=>anLs("u13shared")==="1";
 const anInApp=()=>{const ua=navigator.userAgent||"";return/FBAN|FBAV|Instagram|WhatsApp|Snapchat|TikTok|musical_ly|Line\/|GSA\//i.test(ua)||(/iPhone|iPad|iPod/.test(ua)&&!/Safari\//.test(ua)&&navigator.standalone!==true)||/; wv\)/.test(ua)};
 function showLogin(){
+  if(window.__googleVor)window.__googleVor();
   return new Promise((res)=>{
     let o,mail="",weg="",arbeit=Promise.resolve(),drin=false;
     const q=(s)=>o.querySelector(s);
@@ -362,7 +364,22 @@ function showLogin(){
 }
    /* Anmeldefenster (overlay, showLogin, showVerify …): web/anmelden.js im Gemeinsamen Kern, build_web.py setzt es hier ein */
 const needsVerify=(u)=>u&&!u.emailVerified&&(u.providerData||[]).every((p)=>p&&p.providerId==="password");
-function firstUser(){return new Promise((res)=>{const un=auth.onAuthStateChanged((u)=>{un();res(u)})})}
+/* Anmeldung beim Start nicht am Internet hängen lassen (28.12.): Firebase fragt vor dem ersten Bild nach, ob das Konto noch gilt (bis zu 60 s Wartezeit),
+   und lädt in Safari vorher noch ein unsichtbares Google-Fenster. Bei schlechtem Netz blieb die App deshalb bei „Verbinde …“ stehen.
+   Jetzt: nach 4 s geht es mit der gemerkten Anmeldung weiter (die Rechte prüft die Datenbank ohnehin), das Google-Fenster lädt erst mit dem Anmeldefenster. */
+let zaeh=false;   /* das Netz hat beim Start schon einmal nicht geantwortet: danach nicht jedes Mal wieder 4 s warten */
+function anmeldungSanft(){
+  const r=auth._delegate&&auth._delegate._popupRedirectResolver;
+  try{if(r)Object.defineProperty(r,"_shouldInitProactively",{value:false,configurable:true})}catch(e){}
+  window.__googleVor=()=>{window.__googleVor=null;try{if(r)Promise.resolve(r._initialize(auth._delegate)).catch(()=>{})}catch(e){}};
+  const f0=window.fetch,neu=function(u,o){
+    if(!/accounts:lookup|securetoken\./.test(String((u&&u.url)||u))||typeof AbortController==="undefined")return f0.apply(window,arguments);
+    const a=new AbortController(),t=setTimeout(()=>{zaeh=true;a.abort()},4000);return f0.call(window,u,{...o,signal:a.signal}).finally(()=>clearTimeout(t))};
+  window.fetch=neu;return()=>{if(window.fetch===neu)window.fetch=f0};
+}
+function firstUser(){const zurueck=anmeldungSanft();return new Promise((res)=>{const un=auth.onAuthStateChanged((u)=>{un();zurueck();res(u)})})}
+/* Lesen mit Rückfall: kommt nach 4 s nichts aus dem Netz, gilt der letzte Stand vom Gerät (sofern vorhanden) */
+const holNah=(ref)=>{const n=ref.get();n.catch(()=>{});return Promise.race([n,new Promise((res)=>setTimeout(()=>ref.get({source:"cache"}).then((s)=>{if(s.docs?!s.empty:s.exists){zaeh=true;res(s)}}).catch(()=>{}),zaeh?300:4000))])};
 
 /* ---------- Datenbank-Hülle: gleiche Aufrufe wie in der Artifact-Umgebung, mit Mannschafts-Präfix ---------- */
 const KPATH=/__k(plan|person|obs|inbox)\//;
@@ -517,7 +534,7 @@ function chooseTeam(V,me,rolle){
    die Ansicht ist dieselbe wie beim Spielerlink (links.js showViewer). Rolle und Name stehen im Konto. Ein Konto kann mehrere Kinder zeigen. */
 const kls={get:(k)=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const nm2=(s)=>String(s||"").trim().split(/\s+/).filter(Boolean).length>=2;
-async function myLinks(em){try{const r=await fs.collection("kverkn").where("email","==",em).get();return r.docs.map((d)=>({id:d.id,...d.data()}))}catch(e){return []}}
+async function myLinks(em){try{const r=await holNah(fs.collection("kverkn").where("email","==",em));return r.docs.map((d)=>({id:d.id,...d.data()}))}catch(e){return []}}
 async function myAnfr(em){try{const r=await fs.collection("kanfr").where("email","==",em).get();return r.docs.map((d)=>({id:d.id,...d.data()}))}catch(e){return []}}
 const kSo='<button class="ln" id="u13so" style="margin-top:6px">Abmelden</button>';
 /* Wer bist du? Erst Spieler oder Elternteil, danach nur die Namen, die noch fehlen (nie zweimal derselbe Name).
@@ -612,7 +629,7 @@ function kPick(btn){
 }
 /* Ansicht über das Konto: Schlüssel aus kview holen und den Spielerstand wie beim Spielerlink zeigen */
 let KONTO=false;
-async function kvGet(l){try{const s=await fs.doc("kview/"+l.tid+"~"+l.pid).get();return s.exists?s.data():null}catch(e){return undefined}}
+async function kvGet(l){try{const s=await holNah(fs.doc("kview/"+l.tid+"~"+l.pid));return s.exists?s.data():null}catch(e){return undefined}}
 async function kontoView(links,em){
   const act=links.filter((l)=>l.gesperrt!==true);
   if(!act.length)return kMsg(em,"Dein Zugang ist gesperrt.","Bitte wende dich an den Trainer.");
@@ -827,7 +844,7 @@ async function start(){
   wdStep="anmeldung";let u=await firstUser();
   if(!u){if(anApp())await showApp();await showLogin();u=auth.currentUser}
   if(needsVerify(u)){try{await u.reload()}catch(e){}u=auth.currentUser;if(needsVerify(u)){await showVerify(u);u=auth.currentUser}}
-  {const c=schnell(u);if(c){wdStep="daten";const em=lowC(u.email);clubSetzen(em,c,clubRolle(c));window.__zugriffOk=true;window.__frisch=false;window.__fsFrueh=fs;addSignOut();setzeRolle();
+  {const c=schnell(u);if(c){hideOverlay();wdStep="daten";const em=lowC(u.email);clubSetzen(em,c,clubRolle(c));window.__zugriffOk=true;window.__frisch=false;window.__fsFrueh=fs;addSignOut();setzeRolle();
     window.__CLUB=true;document.dispatchEvent(new Event("u13club"));pruefen(u,c);wdOff=true;return wrap()}}
   window.__webFs=fs;
   wdStep="verein";const ci=await clubInit(u);
@@ -951,7 +968,7 @@ async function publishSnap(snap){
   const blobOf=async(v)=>{try{return typeof v==="function"?await v():v}catch(e){return null}};
   /* Eigentraining-Dateien: ändern sich nie (neue Datei = neue ID), deshalb nur neue hochladen; Liste mit Teilezahl in linkmeta */
   let m0=null;try{const m=await fs.doc(T("linkmeta/main")).get();m0=m.exists?m.data():null}catch(e){}
-  const ff0=(m0&&m0.ff)||{},ff={};
+  const ff={};
   /* nur überspringen, wenn der Kopf online liegt (Fehler 10.11.: Plan beim Spieler nicht ladbar); Dateien im alten Format werden einmal neu hochgeladen */
   for(const fid of Object.keys(snap.f||{})){const id=pre("f")+fid,n=await kopf(id);if(n){ff[fid]=n;keep.add(id);for(let i=1;i<n;i++)keep.add(id+"~"+i);continue}
     const b=await blobOf(snap.f[fid]);if(typeof b!=="string")continue;ff[fid]=await putF(id,b)}
@@ -983,7 +1000,7 @@ window.__webOwnerSnap=function(cb){
     Object.keys(raw).forEach((id)=>{if(id.indexOf("~")>=0)return;if(id.slice(0,2)==="a_"){s.a[id]={s:raw[id].s,w:raw[id].w,v:raw[id].v|0};return}if(id.indexOf("p"+tp)===0){const b=join(id);if(b)s.p[id.slice(tp.length+1)]=b}else if(id.indexOf("x"+tp)===0){const b=join(id);if(b)s.x[id.slice(tp.length+1)]=b}});
     window.__webSnapReady=true;cb(s);
   };
-  const later=()=>{clearTimeout(tm);tm=setTimeout(build,150)};
+  const later=()=>{clearTimeout(tm);tm=setTimeout(build,window.__lkLaeuft?1200:150)/* beim Veröffentlichen kommt jedes Fach einzeln zurück: einmal am Ende auswerten reicht */};
   /* Sparsam: nicht die ganze Sammlung „pub“ (alle Mannschaften) beobachten, sondern nur den eigenen Stand (linkmeta)
      und nach jeder Veröffentlichung gezielt die eigenen Fächer lesen; Kurzlink-Fächer einzeln beobachten. */
   const own={},al={},alU={},fhC={};let tok=0;const tp="_"+window.__TID+"_";
@@ -1261,4 +1278,4 @@ if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.pro
   setInterval(tick,250);
   document.addEventListener("click",()=>{setTimeout(tick,60)},true);
 })();
-/*v:4f3c7b846196*/
+/*v:173208e29b46*/
