@@ -256,7 +256,7 @@ TEAMS.forEach(([tid,name],ti)=>{
         kontakt:inP&&(st>=1||st<0)?[{id:"c"+id,datum:addD(TODAY,-ri(3,25)),kanal:"Telefon",mit:"Eltern",text:"Freundliches Gespräch, Interesse ist da."}]:[],
         probe:inP&&st>=2?[{id:"t"+id,datum:st===2?TRN(ri(3,12)):addD(TODAY,-ri(2,18)),rueck:st>2?"da":"",notiz:st>2?"Hat gut in die Gruppe gepasst.":""}]:[],
         plans:inP?{[plid]:{phase:ph,prio:pick(["a","b","c"]),rolle:"",kontakt:st!==0,wk:{zu:"zu",en:"sw",pa:"wa",ab:"ab"}[ph]||"un",wunsch:"",next:NX?{text:NX[1],datum:addD(TODAY,ri(-1,14)),wer:pick(["Max Mustermann","Erika Beispiel"])}:{}}}:{}})}});
-   /* Probetraining: ein Gast beim nächsten Training, vom Jugendleiter eingeladen (steht beim Trainer unter „Zu erledigen“) */
+   /* Probetraining: ein Gast beim nächsten Training, vom Jugendleiter eingeladen (steht beim Trainer unter „Von der App“) */
    {const g=[...store.entries()].find(([k,x])=>k.indexOf(tid+"__kperson/kq_x")===0&&x.plans[plid]&&/^(pe|ka|be)$/.test(x.plans[plid].phase)&&!x.pos.Torwart);if(g&&TRD[0]){g[1].plans[plid].phase="pe";g[1].probe=[{id:"tgast",datum:TRD[0],rueck:"zu",notiz:"",von:"demo"}];put(g[0],g[1])}}
    /* Kader glaubwürdig halten: zugesagt und wahrscheinlich zusammen knapp am Ziel, meist fehlen noch ein bis drei Spieler */
    {const P=[...store.entries()].filter(([k,x])=>k.indexOf(tid+"__kperson/")===0&&x.plans[plid]),zaehlt=(x)=>/^(zu|sw|wa)$/.test(x.plans[plid].wk),tor=(x)=>!!x.pos.Torwart;
