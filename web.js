@@ -9,7 +9,6 @@ const CFG=window.U13_FIREBASE||{};
 const nmWeb=()=>{let k="";try{k=localStorage.getItem("u13vn")||""}catch(e){}if(!k)try{k=vKurz()}catch(e){}return String(k||"Teamzentrale").replace(/ · Teamzentrale$/,"").replace(/[<>&"]/g,"")||"Verein"};
 const SDK=(CFG.sdkBase||"https://www.gstatic.com/firebasejs/10.14.1/");
 const XIDS=["full","anon","plan","demo","demosp"];
-window.__WEB=true;
 const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 if(IOS){const vp=document.querySelector('meta[name="viewport"]');if(vp&&!/maximum-scale/.test(vp.content))vp.content+=",maximum-scale=1"}   /* iPhone/iPad: kein Heranzoomen beim Tippen in Eingabefelder (z. B. Schwerpunkte); Zoomen mit zwei Fingern geht weiter */
 /* Vorschau für Trainer (?vorschau=s|e, in der Trainer-App eingebettet): Spieler- bzw. Elternansicht ohne Konto.
@@ -933,17 +932,6 @@ async function scoutUndKarten(){
   document.addEventListener("click",async(ev)=>{const b=ev.target.closest&&ev.target.closest("[data-scn]");if(!b)return;
     if(!b.dataset.arm){b.dataset.arm="1";b.textContent="Wirklich neu erzeugen?";return}
     const k=rndClub();try{await fs.doc("verein/scout").set({k});scoutKey=k;window.__scoutClub=true;const i=document.getElementById("sclink");if(i)i.value=window.__scoutLink();b.dataset.arm="";b.textContent="Neu erzeugen";document.dispatchEvent(new Event("u13scoutkey"))}catch(e){b.textContent="Hat nicht geklappt"}});
-  if(rolle==="admin")cards();
-}
-function cards(){
-  const put=()=>{
-    const m=document.getElementById("etp-m"),sv=document.getElementById("etp-s");if(!m||!sv){setTimeout(put,500);return}
-    if(!document.getElementById("u13upd")){
-      const c=document.createElement("details");c.className="card";c.id="u13upd";
-      c.innerHTML='<summary style="cursor:pointer;font-weight:600">Weiteres</summary><h3 style="margin-top:12px">Update der App einspielen (GitHub)</h3><p class="note" style="margin-top:0">Nur nötig, wenn Claude dir eine neue ZIP-Datei gibt. Löschen musst du nichts: Gleichnamige Dateien werden beim Hochladen ersetzt.</p><ol style="margin:6px 0 6px 20px;padding:0"><li>Neue ZIP-Datei auf dem Computer entpacken.</li><li>Auf github.com das Repository öffnen → <b>Add file</b> → <b>Upload files</b>.</li><li>Alle Dateien aus dem entpackten Ordner in das Fenster ziehen (den <b>Inhalt</b>, nicht den Ordner selbst; <b>index.html</b> muss ganz oben im Repository liegen, nicht in einem Unterordner).</li><li>Unten <b>Commit changes</b> klicken.</li><li>1–3 Minuten warten (Reiter <b>Actions</b>: grüner Haken). Dann die App neu laden, am iPad und Handy gegebenenfalls zweimal.</li><li>Nur wenn Claude es ausdrücklich sagt: <b>firestore.rules</b> in Firebase unter Firestore → Regeln einfügen und <b>Veröffentlichen</b>.</li></ol><p class="note" style="margin-bottom:0">Deine Daten bleiben bei einem Update unverändert.</p>';
-      sv.appendChild(c);
-    }
-  };put();
 }
 function addSignOut(){
   const put=()=>{if(!document.getElementById("u13css")){const st=document.createElement("style");st.id="u13css";st.textContent=CSS;document.head.appendChild(st)}const t=(!document.body.classList.contains("scoutonly")&&document.getElementById("mebar"))||document.querySelector(".top .note")||document.querySelector(".top");if(!t||document.getElementById("u13out"))return;const b=document.createElement("button");b.id="u13out";b.type="button";b.textContent="Abmelden";b.title=(auth.currentUser&&auth.currentUser.email)||"";b.onclick=()=>signOutClean();t.appendChild(b)};
@@ -1278,4 +1266,4 @@ if("serviceWorker" in navigator&&/^https:|^http:\/\/localhost/.test(location.pro
   setInterval(tick,250);
   document.addEventListener("click",()=>{setTimeout(tick,60)},true);
 })();
-/*v:6f8feb33af20*/
+/*v:be40ec8f0f5b*/
