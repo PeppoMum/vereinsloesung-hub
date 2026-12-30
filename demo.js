@@ -197,8 +197,9 @@ TEAMS.forEach(([tid,name],ti)=>{
     if(doppelt&&d===sa&&(w<0?w%3===0:w>=5&&w%3===2)&&!FREI(addD(sa,1)))tage.push([addD(sa,1),(w+13+ti)%2])}
   tage.forEach(([d,aus],i)=>{const past=d<TODAY,sp={};
     ids.forEach((id)=>{const r=R(),z=Math.round(dau*(.5+R()*.5));if(LV&&id===LV&&d>=LVD)sp[id]={status:"v",minuten:0};else if(past)sp[id]=r<.86?{status:"k",minuten:z}:{status:"t",minuten:0};if(past&&r<.86&&sp[id].status==="k"){gmin+=z;gzahl++}});
-    const to=past&&!klein?pick([1,1,2,2,3,3,4,5]):null,gg=past&&!klein?pick([[0,0,1,1,2,2,3],[0,1,1,2,2,3,3],[1,1,2,2,3,3,4]][ti%3]):null;if(past&&!klein)gl.push([d,to,gg]);   /* F- und G-Jugend: Spiele ohne Wertung, keine Ergebnisse */
-    put(tid+"__games/g"+(i+1),{id:"g"+(i+1),nr:i+1,datum:d,art:klein?"Spielefest":"Meisterschaft",dauer:klein?42:dau,form,gewichtet:!klein,spielerzahl:nF,gegner:pick(CL),ha:klein?"":aus?"A":"H",tore:to,gt:gg,wertung:!klein,spieler:klein?festZeit(sp):sp,...(klein?{fest:{f:2,k:3,r:7,m:6,tw:/^g/.test(tid)?"ohne":"wechselt",mz:past,te:1,tz:{},sp:[]}}:{})})});
+    const PK=past&&!klein&&i===tage.filter((x)=>x[0]<TODAY).length-3;   /* ein Pokalspiel, entschieden im Elfmeterschießen */
+    let to=past&&!klein?pick([1,1,2,2,3,3,4,5]):null,gg=past&&!klein?pick([[0,0,1,1,2,2,3],[0,1,1,2,2,3,3],[1,1,2,2,3,3,4]][ti%3]):null;if(PK)to=gg=2;else if(past&&!klein)gl.push([d,to,gg]);   /* F- und G-Jugend: Spiele ohne Wertung, keine Ergebnisse */
+    put(tid+"__games/g"+(i+1),{id:"g"+(i+1),nr:i+1,datum:d,art:klein?"Spielefest":PK?"Pokal":"Meisterschaft",...(PK?{elf:[4,3]}:{}),dauer:klein?42:dau,form,gewichtet:!klein,spielerzahl:nF,gegner:pick(CL),ha:klein?"":aus?"A":"H",tore:to,gt:gg,wertung:!klein,spieler:klein?festZeit(sp):sp,...(klein?{fest:{f:2,k:3,r:7,m:6,tw:/^g/.test(tid)?"ohne":"wechselt",mz:past,te:1,tz:{},sp:[]}}:{})})});
   /* Kommende Spiele: Treffen 45 Minuten vor dem Anstoß, für die nächsten zwei steht der Kader */
   if(!klein){let nk=0;tage.forEach(([d,aus],i)=>{if(d<TODAY)return;const g=store.get(tid+"__games/g"+(i+1)),[h,m]=anstoss(tid).split(":").map(Number),x=h*60+m-45;
     if(g&&nk++<2)put(tid+"__games/g"+(i+1),{...g,spieler:Object.fromEntries(ids.map((id,k)=>[id,{status:LV&&id===LV&&d>=LVD?"v":k===5+nk?"t":"k",minuten:0}]))});
@@ -285,7 +286,7 @@ TEAMS.forEach(([tid,name],ti)=>{
     cfg.fd={team:"https://www.fussball.de/mannschaft/demo/-/saison/2627/team-id/"+fdid(tid)+"#!/",liga:liga?"https://www.fussball.de/spieltagsuebersicht/demo/-/staffel/DEMOSTAFFEL#!/":""};put(tid+"__config/main",cfg);
     const own="TuS Musterstadt "+tid.toUpperCase(),gs=gamesOf(tid),sp=[],fut=gs.filter((g)=>g.datum>=TODAY);
     gs.forEach((g,i)=>{
-      const past=g.datum<TODAY,h=g.ha==="H",f={id:"DG"+tid+i,d:g.datum,z:anstoss(tid),wett:liga?AK[0]:"Spielfest",alt:AK[1],heim:h?own:g.gegner,gast:h?g.gegner:own,st:"",ht:null,gt:null,ort:"Sportanlage Musterstadt, Beispielweg 1, 12345 Musterstadt",ortUrl:"",h};
+      const past=g.datum<TODAY,h=g.ha==="H",f={id:"DG"+tid+i,d:g.datum,z:anstoss(tid),wett:g.art==="Pokal"?"Kreispokal":liga?AK[0]:"Spielfest",alt:AK[1],heim:h?own:g.gegner,gast:h?g.gegner:own,st:"",ht:null,gt:null,ort:"Sportanlage Musterstadt, Beispielweg 1, 12345 Musterstadt",ortUrl:"",h};
       if(past){f.ht=h?g.tore:g.gt;f.gt=h?g.gt:g.tore;g.fd=f.id}
       else{const k=fut.indexOf(g);
         if(k===0)g.fd=f.id;                 /* verknüpft, der Ort wird still ergänzt */
